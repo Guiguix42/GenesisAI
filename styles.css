@@ -47,7 +47,11 @@ section.block.alt { background: var(--card); }
 /* LETTER */
 .letter { max-width: 760px; }
 .letter p { margin-top: 18px; font-size: 17px; }
-.letter .dropcap::first-letter { float: left; font-size: 54px; line-height: 0.9; padding: 6px 8px 0 0; color: var(--red); font-weight: 500; }
+/* Drop cap: top on the first line's cap height, baseline on the third line's baseline */
+.letter .dropcap::first-letter { float: left; font-size: 88px; line-height: 0.74; margin: 6px 10px 0 -3px; color: var(--red); font-weight: 500; }
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .letter .dropcap::first-letter { float: none; font-size: inherit; line-height: inherit; margin: 0 10px 0 -3px; -webkit-initial-letter: 3; initial-letter: 3; }
+}
 .letter ul { margin: 14px 0 0; padding: 0; list-style: none; }
 .letter li { position: relative; padding-left: 20px; margin-top: 8px; }
 .letter li::before { content: "\2013"; position: absolute; left: 0; color: var(--red); }
