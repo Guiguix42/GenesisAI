@@ -160,8 +160,8 @@
     <h2 class="title">Configure the robot. Ask it for a task.</h2>
     <p class="sub">Left: pick a colour and an arm tool, drag the arm, rotate and zoom. Right: the companion app. Ask the robot for a task and watch the 3D preview with steps, tool path and safety zone, then run it or teach a new one.</p>
     <div class="live">
-      <iframe class="demo-frame" src="demo/index.html?embed" title="Real-time 3D robot configurator" allowfullscreen></iframe>
-      <iframe class="app-frame" src="demo/app.html?embed" title="Genesis companion app prototype"></iframe>
+      <iframe class="demo-frame" data-src="demo/index.html?embed" title="Real-time 3D robot configurator" allowfullscreen></iframe>
+      <iframe class="app-frame" data-src="demo/app.html?embed" title="Genesis companion app prototype"></iframe>
     </div>
     <p class="demo-note">Working prototypes built with Blender, Python and three.js. Open full screen: <a href="demo/index.html" target="_blank" rel="noopener">configurator ›</a> · <a href="demo/app.html" target="_blank" rel="noopener">companion app ›</a></p>
   </div>
@@ -274,5 +274,32 @@
   </div>
 </footer>
 
+<script>
+// Start the 3D views one after the other; reload a view whose 3D code did not start
+(() => {
+  const frames = [...document.querySelectorAll('iframe[data-src]')];
+  const doc = (f) => { try { return f.contentDocument; } catch { return null; } };
+  const started = (f) => (doc(f)?.querySelectorAll('#colors button, #chips button').length ?? 0) > 0;
+  const loaded = (f) => doc(f)?.getElementById('status')?.hidden === true;
+
+  function load(i, attempt = 1) {
+    const f = frames[i];
+    if (!f) return;
+    f.src = f.dataset.src + (attempt > 1 ? `&retry=${attempt}` : '');
+    const t0 = Date.now();
+    const timer = setInterval(() => {
+      const s = (Date.now() - t0) / 1000;
+      if (!started(f) && s > 12) {
+        clearInterval(timer);
+        if (attempt < 3) load(i, attempt + 1); else load(i + 1);
+      } else if (loaded(f) || s > 25) {
+        clearInterval(timer);
+        load(i + 1);
+      }
+    }, 500);
+  }
+  load(0);
+})();
+</script>
 </body>
 </html>
