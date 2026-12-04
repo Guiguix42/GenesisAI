@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genesis Companion App</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    --ink: #1a1d34; --muted: #8a8a8a; --dark: #282828; --line: #d8d8d6;
+    --red: #e3262f; --blue: #2f6fde; --green: #1f9d55;
+    --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: var(--sans);
+    color: var(--ink);
+    background: #ffffff;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  button:disabled { cursor: default; opacity: 0.35; }
+
+  .page {
+    display: grid; grid-template-columns: minmax(260px, 400px) auto;
+    justify-content: center; align-items: center; gap: 64px;
+    min-height: 100%; padding: 24px;
+  }
+  .intro { display: flex; flex-direction: column; gap: 28px; }
+  .rule { display: flex; justify-content: space-between; }
+  .rule::before, .rule::after { content: ""; width: 16px; height: 1px; background: var(--ink); }
+  h1 { margin: 0; font-size: 32px; font-weight: 400; letter-spacing: -0.05em; line-height: 1.02; }
+  .lead { margin: 14px 0 0; font-size: 18px; letter-spacing: -0.04em; line-height: 1.2; color: var(--muted); }
+  .points { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .points li { display: flex; gap: 12px; font-size: 18px; letter-spacing: -0.04em; line-height: 1.2; }
+  .points .num { flex: none; font: 500 11px/1.9 var(--mono); color: var(--muted); }
+  .back {
+    align-self: flex-start; padding: 9px 12px; border-radius: 6px;
+    font: 500 11px/1.2 var(--mono); color: #ffffff; background: var(--dark); text-decoration: none;
+  }
+
+  .phone {
+    width: 390px; height: min(844px, calc(100vh - 48px)); min-height: 680px; padding: 12px;
+    background: #111111; border-radius: 58px; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.18);
+  }
+  .screen {
+    position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden;
+    background: #f2f2f0; border-radius: 46px;
+  }
+  .statusbar { display: flex; justify-content: space-between; padding: 16px 30px 8px; font-size: 15px; font-weight: 600; }
+  .island { position: absolute; top: 11px; left: 50%; width: 118px; height: 34px; margin-left: -59px; border-radius: 20px; background: #111111; }
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 20px 10px; }
+  .appbar h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .online { font-size: 14px; color: #555555; }
+  .online::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--green); }
+
+  .stage { position: relative; flex: none; height: 36%; margin: 0 12px; overflow: hidden; border-radius: 20px; background: #ececea; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .badge {
+    position: absolute; top: 10px; left: 10px; padding: 5px 8px; border-radius: 6px;
+    font: 600 10px/1 var(--mono); letter-spacing: 0.08em; color: #ffffff; background: var(--blue);
+  }
+  .badge[data-mode="run"] { background: var(--red); }
+  .badge[data-mode="teach"] { background: var(--dark); }
+  .badge[hidden] { display: none; }
+  .stage-hint { position: absolute; right: 10px; bottom: 8px; margin: 0; font: 500 10px/1.3 var(--mono); color: var(--muted); pointer-events: none; }
+  .status {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 20px; text-align: center; font-size: 15px; pointer-events: none;
+  }
+  .status[hidden] { display: none; }
+
+  .timeline { display: flex; align-items: center; gap: 10px; margin: 8px 12px 0; padding: 8px 12px 8px 8px; border-radius: 14px; background: #ffffff; }
+  .timeline[hidden] { display: none; }
+  .play { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; color: #ffffff; background: var(--dark); }
+  .play svg { width: 12px; height: 12px; fill: currentColor; }
+  .track { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  .step { overflow: hidden; font: 500 11px/1.2 var(--mono); white-space: nowrap; text-overflow: ellipsis; }
+  .track input { width: 100%; margin: 0; accent-color: var(--blue); }
+
+  .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow-y: auto; }
+  .msg { max-width: 84%; padding: 10px 12px; border-radius: 16px; font-size: 15px; line-height: 1.3; letter-spacing: -0.01em; }
+  .msg.bot { align-self: flex-start; background: #ffffff; border-bottom-left-radius: 4px; }
+  .msg.user { align-self: flex-end; color: #ffffff; background: var(--red); border-bottom-right-radius: 4px; }
+  .msg.typing { color: var(--muted); }
+  .meta { display: block; margin-top: 6px; font: 500 11px/1.4 var(--mono); color: var(--muted); }
+
+  .chips { flex: none; display: flex; gap: 8px; padding: 0 12px 8px; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex: none; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; background: #ffffff; }
+  .ask { flex: none; display: flex; gap: 8px; padding: 0 12px 8px; }
+  .ask input { flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 15px; background: #ffffff; }
+  .send { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; color: #ffffff; background: var(--dark); }
+  .send svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .actions { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; padding: 4px 16px 28px; }
+  .actions[hidden] { display: none; }
+  .pill { height: 46px; padding: 0 10px; border: 2px solid var(--dark); border-radius: 999px; font-size: 16px; font-weight: 600; background: #ffffff; }
+  .pill.primary { color: #ffffff; background: var(--dark); }
+  .home-bar { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #111111; }
+
+  @media (max-width: 900px) {
+    .page { grid-template-columns: 1fr; justify-items: center; }
+  }
+
+  /* ?embed: phone only, filling the frame on the website */
+  body.embed { background: transparent; }
+  body.embed .page { display: block; height: 100%; min-height: 0; padding: 0; }
+  body.embed .intro { display: none; }
+  body.embed .phone { width: 100%; height: 100%; min-height: 0; box-shadow: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }
+</script>
+</head>
+<body>
+<script>document.body.classList.toggle('embed', new URLSearchParams(location.search).has('embed'));</script>
+<main class="page">
+  <section class="intro">
+    <div class="rule" aria-hidden="true"></div>
+    <header>
+      <h1>Genesis companion app</h1>
+      <p class="lead">Ask or teach your robot. Every action is shown as a 3D preview before it runs, so you know exactly what will happen.</p>
+    </header>
+    <div class="rule" aria-hidden="true"></div>
+    <ol class="points">
+      <li><span class="num">01</span>Ask by text, or tap a suggestion</li>
+      <li><span class="num">02</span>Watch the 3D preview: steps, tool path and safety zone</li>
+      <li><span class="num">03</span>Run it, or teach a new task by dragging the arm</li>
+    </ol>
+    <a class="back" href="./index.html">‹ Back to the configurator</a>
+    <div class="rule" aria-hidden="true"></div>
+  </section>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="island" aria-hidden="true"></div>
+      <div class="statusbar" aria-hidden="true"><span>9:41</span><span>5G</span></div>
+      <header class="appbar">
+        <h2>Genesis</h2>
+        <span class="online">online</span>
+      </header>
+
+      <section class="stage" id="stage" aria-label="3D preview of the robot">
+        <canvas id="canvas"></canvas>
+        <span class="badge" id="badge" hidden></span>
+        <p class="stage-hint" id="stageHint">Drag to rotate</p>
+        <div class="status" id="status" role="status">Loading 3D model…</div>
+      </section>
+
+      <div class="timeline" id="timeline" hidden>
+        <button class="play" id="play" type="button" aria-label="Play preview"></button>
+        <div class="track">
+          <span class="step" id="step"></span>
+          <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Preview position">
+        </div>
+      </div>
+
+      <div class="chat" id="chat" role="log" aria-live="polite"></div>
+
+      <div class="chips" id="chips" role="group" aria-label="Suggestions"></div>
+      <form class="ask" id="ask">
+        <input id="question" type="text" autocomplete="off" placeholder="Ask Genesis…" aria-label="Ask Genesis">
+        <button class="send" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </form>
+      <div class="actions" id="actions">
+        <button class="pill" id="teach" type="button">Teach</button>
+        <button class="pill primary" id="run" type="button" disabled>Run</button>
+      </div>
+      <div class="actions" id="teachBar" hidden>
+        <button class="pill" id="cancelTeach" type="button">Cancel</button>
+        <button class="pill" id="saveStep" type="button">Save step</button>
+        <button class="pill primary" id="finishTeach" type="button">Finish</button>
+      </div>
+      <div class="home-bar" aria-hidden="true"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+  // Module scripts and the model cannot load from file://
+  if (location.protocol === 'file:') {
+    document.getElementById('status').textContent =
+      'This page needs a local web server. In a terminal, run "python3 -m http.server 8000" ' +
+      'inside the web folder, then open http://localhost:8000/app.html';
+  }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const { degToRad: rad, radToDeg: deg, lerp, clamp } = THREE.MathUtils;
+
+const ARM_IDS = ['Arm_Hand', 'Arm_Drilling', 'Arm_Wall_Smoothing', 'Arm_Painting',
+  'Arm_Pick_Place', 'Arm_Surface_Cleaning', 'Arm_Vacuum_Handling'];
+// Distance from the wrist to the working point of each tool, along the tool axis
+const TIP = { Arm_Hand: 0.1, Arm_Drilling: 0.275, Arm_Wall_Smoothing: 0.18, Arm_Painting: 0.21,
+  Arm_Pick_Place: 0.15, Arm_Surface_Cleaning: 0.15, Arm_Vacuum_Handling: 0.13 };
+// Body joint rotation (degrees) at full crouch; Head cancels the others so it stays level
+const FOLD = { Leg_Lower: -47, Torso_Lower: 94, Head: -47 };
+const FIELDS = ['x', 'z', 'yaw', 'c', 'wy', 'wz', 'w'];
+const MIN_SCALE = 0.001;
+const HOME_VIEW = [[-2.3, 1.5, 2.9], [0, 0.8, 0.1]];
+const WALL_VIEW = [[-2.4, 1.7, -1.9], [-0.1, 0.95, 0.4]];
+
+const surface = (color, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
+const MAT = {
+  wall: surface('#ebe8e2', 0.95),
+  frame: surface('#dcdcd8', 0.5),
+  wood: surface('#c8a77e', 0.6),
+  hole: surface('#2a2a2a', 1),
+  mark: new THREE.MeshBasicMaterial({ color: '#2f6fde', toneMapped: false }),
+};
+
+// Keys: wy/wz = wrist target relative to the shoulder in the upper-body frame (m),
+// w = tool angle in that frame (deg, 0 = pointing down, -90 = forward), c = crouch 0..1, yaw in deg.
+// Each key inherits unset values from the one before; `home` returns to the rest pose.
+const TASKS = [
+  {
+    chip: 'Bring the box to the shelf', title: 'pick & place', arm: 'Arm_Pick_Place',
+    time: 'approx. 2 min', zone: 1.2, words: /box|shelf|bring|carry|pick|place|deliver/,
+    done: 'Done. The box is on the shelf.', view: [[-2.4, 1.7, 2.6], [-0.35, 0.8, 0]],
+    keys: [
+      { t: 0, home: true },
+      { t: 1.4, c: 0.8, wy: -0.30, wz: 0.38, w: 0, label: 'Reach over the box' },
+      { t: 2.1, wy: -0.36, label: 'Grip the box' },
+      { t: 3.2, c: 0.15, wy: -0.28, wz: 0.36, label: 'Lift' },
+      { t: 4.6, yaw: -90, label: 'Turn to the shelf' },
+      { t: 5.8, c: 0, wy: -0.03, wz: 0.52, label: 'Raise to shelf height' },
+      { t: 6.5, wy: -0.08, label: 'Place on the shelf' },
+      { t: 7.1, wy: -0.02, label: 'Release' },
+      { t: 7.9, wz: 0.30, label: 'Pull back' },
+      { t: 9.2, home: true, label: 'Return to start' },
+    ],
+    props: pickProps(2.1, 6.5),
+  },
+  {
+    chip: 'Drill two holes', title: 'drilling', arm: 'Arm_Drilling',
+    time: 'approx. 3 min', zone: 1.0, words: /drill|hole|anchor|dowel/,
+    done: 'Done. Two 6 mm holes, 40 cm apart.', view: WALL_VIEW,
+    keys: [
+      { t: 0, home: true },
+      { t: 1.3, wy: -0.05, wz: 0.40, w: -90, label: 'Aim at mark 1' },
+      { t: 2.2, wz: 0.47, label: 'Drill hole 1' },
+      { t: 2.9, wz: 0.40, label: 'Retract' },
+      { t: 3.9, c: 0.35, label: 'Move to mark 2' },
+      { t: 4.8, wz: 0.47, label: 'Drill hole 2' },
+      { t: 5.5, wz: 0.40, label: 'Retract' },
+      { t: 6.8, home: true, label: 'Return to start' },
+    ],
+    props: drillProps([2.2, 4.8], [[1.6, 2.9], [4.2, 5.5]]),
+  },
+  {
+    chip: 'Paint the wall', title: 'painting', arm: 'Arm_Painting',
+    time: 'approx. 4 min', zone: 1.0, words: /paint|roll|colou?r/,
+    done: 'Done. The marked area is painted.', view: WALL_VIEW,
+    keys: [
+      { t: 0, home: true },
+      { t: 1.3, wy: 0.02, wz: 0.38, w: -90, label: 'Approach the wall' },
+      { t: 1.8, wz: 0.42, label: 'Press the roller' },
+      { t: 3.2, wy: -0.30, label: 'Roll down' },
+      { t: 4.4, wy: 0.04, label: 'Roll up' },
+      { t: 5.6, wy: -0.30, label: 'Roll down' },
+      { t: 6.2, wz: 0.36, label: 'Lift off' },
+      { t: 7.4, home: true, label: 'Return to start' },
+    ],
+    props: coatProps({ from: 1.8, to: 5.6, gap: 0.036, width: 0.2, pad: 0.03, color: '#5b8db8' }),
+  },
+  {
+    chip: 'Smooth the wall', title: 'wall smoothing', arm: 'Arm_Wall_Smoothing',
+    time: 'approx. 5 min', zone: 1.0, words: /smooth|plaster|filler|spackle|crack/,
+    done: 'Done. The patch is smooth and ready to paint.', view: WALL_VIEW,
+    keys: [
+      { t: 0, home: true },
+      { t: 1.3, wy: -0.04, wz: 0.36, w: 0, label: 'Approach the wall' },
+      { t: 1.8, wz: 0.40, label: 'Press the blade' },
+      { t: 3.0, wy: -0.28, label: 'Smooth downwards' },
+      { t: 4.2, wy: -0.02, label: 'Smooth upwards' },
+      { t: 5.4, wy: -0.28, label: 'Smooth downwards' },
+      { t: 6.0, wz: 0.34, label: 'Lift off' },
+      { t: 7.2, home: true, label: 'Return to start' },
+    ],
+    props: coatProps({ from: 1.8, to: 5.4, gap: 0.002, width: 0.26, pad: 0.055, color: '#f3f1ec', rough: true }),
+  },
+  {
+    chip: 'Clean the table', title: 'surface cleaning', arm: 'Arm_Surface_Cleaning',
+    time: 'approx. 3 min', zone: 1.0, words: /clean|wipe|table|dust|wash|stain/,
+    done: 'Done. The table is clean.', view: [[-2.1, 1.7, 2.3], [-0.1, 0.75, 0.4]],
+    keys: [
+      { t: 0, home: true },
+      { t: 1.3, c: 0.5, wy: -0.22, wz: 0.36, w: 0, label: 'Reach over the table' },
+      { t: 1.8, wy: -0.28, label: 'Lower the brush' },
+      { t: 2.9, wz: 0.48, label: 'Wipe forwards' },
+      { t: 3.9, wz: 0.36, label: 'Wipe back' },
+      { t: 4.9, wz: 0.48, label: 'Wipe forwards' },
+      { t: 5.9, wz: 0.36, label: 'Wipe back' },
+      { t: 6.4, wy: -0.20, label: 'Lift' },
+      { t: 7.6, home: true, label: 'Return to start' },
+    ],
+    props: cleanProps(1.8, 5.9),
+  },
+];
+
+// ---------- scene ----------
+
+const stage = document.getElementById('stage');
+const canvas = document.getElementById('canvas');
+
+const renderer = new THREE.WebGLRenderer({ canvas });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+// Above 1 so the backdrop stays near white after tone mapping
+scene.background = new THREE.Color().setRGB(1.3, 1.3, 1.27);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
+camera.position.set(...HOME_VIEW[0]);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(...HOME_VIEW[1]);
+controls.enableDamping = true;
+controls.minDistance = 1.5;
+controls.maxDistance = 7;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = sun.shadow.camera.bottom = -1.8;
+sun.shadow.camera.right = sun.shadow.camera.top = 1.8;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 12;
+sun.shadow.radius = 14;
+sun.shadow.blurSamples = 24;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0xffffff, 0.7);
+rim.position.set(3, 3, -4);
+scene.add(rim);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.25 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const rig = new THREE.Group();
+const props = new THREE.Group();
+scene.add(rig, props);
+
+// Safety zone on the floor and the planned tool path
+const zoneMaterial = new THREE.MeshBasicMaterial({ color: '#f0a020', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
+const zoneFill = new THREE.MeshBasicMaterial({ color: '#f0a020', transparent: true, opacity: 0.07, depthWrite: false, toneMapped: false });
+const zone = new THREE.Group();
+zone.rotation.x = -Math.PI / 2;
+zone.position.y = 0.002;
+zone.visible = false;
+scene.add(zone);
+const path = new THREE.Line(new THREE.BufferGeometry(),
+  new THREE.LineDashedMaterial({ color: '#2f6fde', dashSize: 0.025, gapSize: 0.018, toneMapped: false }));
+path.visible = false;
+scene.add(path);
+
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const aoPass = new GTAOPass(scene, camera);
+aoPass.updateGtaoMaterial({ radius: 0.35, distanceFallOff: 1, thickness: 1, samples: 16 });
+aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, samples: 16 });
+composer.addPass(aoPass);
+composer.addPass(new OutputPass());
+
+new ResizeObserver(() => {
+  const { clientWidth: w, clientHeight: h } = stage;
+  renderer.setSize(w, h, false);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}).observe(stage);
+
+// ---------- tweens ----------
+
+const tweens = new Map();
+const easeInOut = (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2);
+const easeIn = (k) => k ** 3;
+const easeOutBack = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
+const smooth = (k) => k * k * (3 - 2 * k);
+
+// Starting a tween replaces the running one with the same key
+function animate(key, duration, update, ease = easeInOut, done) {
+  const start = performance.now();
+  tweens.set(key, (now) => {
+    const k = duration > 0 ? Math.min((now - start) / duration, 1) : 1;
+    update(ease(k));
+    if (k < 1) return;
+    tweens.delete(key);
+    done?.();
+  });
+}
+
+// Moves the camera, with the key light following so lit faces point at the viewer
+function frameView([position, target]) {
+  const p0 = camera.position.clone();
+  const t0 = controls.target.clone();
+  const s0 = sun.position.clone();
+  const p1 = new THREE.Vector3(...position);
+  const t1 = new THREE.Vector3(...target);
+  const s1 = new THREE.Vector3(p1.x, 0, p1.z).normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, -0.6)
+    .multiplyScalar(3.5).setY(5);
+  animate('camera', 1000, (k) => {
+    camera.position.lerpVectors(p0, p1, k);
+    controls.target.lerpVectors(t0, t1, k);
+    sun.position.lerpVectors(s0, s1, k);
+  });
+}
+sun.position.set(-2, 5, 3);
+frameView(HOME_VIEW);
+
+// ---------- robot ----------
+
+const variants = new Map();
+const joints = {};
+let upper = null;
+let upperHome = 0;
+let active = null;
+let cardboard = null;
+
+function reach(wy, wz, toolAngle) {
+  const { fore, tool } = active;
+  const l1 = fore.position.length();
+  const l2 = tool.position.length();
+  const d = clamp(Math.hypot(wy, wz), Math.abs(l1 - l2) + 0.02, l1 + l2 - 0.002);
+  const shoulder = Math.atan2(-wz, -wy) + Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
+  const elbow = Math.acos((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)) - Math.PI;
+  upper.rotation.x = shoulder;
+  fore.rotation.x = elbow;
+  tool.rotation.x = toolAngle - shoulder - elbow;
+}
+
+function applyState(s) {
+  rig.position.set(s.x, 0, s.z);
+  rig.rotation.y = rad(s.yaw);
+  for (const [name, d] of Object.entries(FOLD)) joints[name].node.rotation.x = joints[name].home + rad(d) * s.c;
+  reach(s.wy, s.wz, rad(s.w));
+}
+
+function homeState(v = active) {
+  const l1 = v.fore.position.length();
+  const l2 = v.tool.position.length();
+  const elbow = upperHome + v.foreHome;
+  return {
+    x: 0, z: 0, yaw: 0, c: 0,
+    wy: -l1 * Math.cos(upperHome) - l2 * Math.cos(elbow),
+    wz: -l1 * Math.sin(upperHome) - l2 * Math.sin(elbow),
+    w: deg(elbow + v.toolHome),
+  };
+}
+
+function tipWorld() {
+  return active.tool.localToWorld(new THREE.Vector3(0, -TIP[active.id], 0));
+}
+
+// The old tool shrinks into the elbow, then the new one grows out of it
+function setArm(id) {
+  const next = variants.get(id);
+  if (next === active) return;
+  const leaving = [...variants.values()].filter((v) => v !== next && v.fore.visible);
+  const sizes = leaving.map((v) => v.fore.scale.x);
+  active = next;
+  const grow = () => {
+    leaving.forEach((v) => { v.fore.visible = false; });
+    if (!next.fore.visible) {
+      next.fore.scale.setScalar(MIN_SCALE);
+      next.fore.visible = true;
+    }
+    const start = next.fore.scale.x;
+    animate('swap', 450 * (1 - start), (k) => {
+      next.fore.scale.setScalar(Math.max(lerp(start, 1, k), MIN_SCALE));
+    }, easeOutBack);
+  };
+  if (!leaving.length) return grow();
+  animate('swap', 220, (k) => {
+    leaving.forEach((v, i) => v.fore.scale.setScalar(Math.max(sizes[i] * (1 - k), MIN_SCALE)));
+  }, easeIn, grow);
+}
+
+// ---------- tasks ----------
+
+const player = { task: null, t: 0, playing: false, mode: 'idle' };
+let idleState = null;
+
+function resolve(def) {
+  const v = variants.get(def.arm);
+  let prev = homeState(v);
+  const keys = def.keys.map((k) => {
+    prev = k.home ? homeState(v) : { ...prev, ...k };
+    const s = {};
+    for (const f of FIELDS) s[f] = prev[f];
+    return { t: k.t, label: k.label, s };
+  });
+  return { ...def, keys, steps: keys.filter((k) => k.label), duration: keys[keys.length - 1].t };
+}
+
+function sample(task, t) {
+  const { keys } = task;
+  let i = 0;
+  while (i < keys.length - 2 && t > keys[i + 1].t) i++;
+  const a = keys[i];
+  const b = keys[i + 1];
+  const k = smooth(clamp((t - a.t) / (b.t - a.t), 0, 1));
+  const s = {};
+  for (const f of FIELDS) s[f] = lerp(a.s[f], b.s[f], k);
+  return s;
+}
+
+// Pose of the tool at time t of the current task, at full size even while the tool is swapping
+function poseAt(t) {
+  const scale = active.fore.scale.x;
+  active.fore.scale.setScalar(1);
+  applyState(sample(player.task, t));
+  rig.updateMatrixWorld(true);
+  const pose = { tip: tipWorld(), quat: active.tool.getWorldQuaternion(new THREE.Quaternion()), yaw: rig.rotation.y };
+  active.fore.scale.setScalar(scale);
+  return pose;
+}
+
+function mesh(geometry, material, x, y, z) {
+  const m = new THREE.Mesh(geometry, material);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+function block(w, h, d, material, x, y, z, r = 0.01) {
+  return mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), material, x, y, z);
+}
+
+// Flat shape on a wall that faces the robot (-Z)
+function decal(geometry, material, x, y, z) {
+  const m = new THREE.Mesh(geometry, material);
+  m.position.set(x, y, z);
+  m.rotation.y = Math.PI;
+  return m;
+}
+
+function addWall(group, face, x) {
+  // Lit from the robot's side, so its own shadow would only add VSM artefacts
+  const wall = block(2.0, 2.2, 0.1, MAT.wall, x, 1.1, face + 0.05);
+  wall.castShadow = false;
+  group.add(wall);
+}
+
+function pickProps(tGrab, tDrop) {
+  return (at, group) => {
+    const grab = at(tGrab);
+    const drop = at(tDrop);
+    const box = mesh(new RoundedBoxGeometry(0.14, 0.10, 0.12, 2, 0.006), cardboard, 0, 0, 0);
+    const standTop = grab.tip.y - 0.05;
+    group.add(box, block(0.26, standTop, 0.26, MAT.frame, grab.tip.x, standTop / 2, grab.tip.z));
+
+    const shelf = new THREE.Group();
+    shelf.position.set(drop.tip.x, 0, drop.tip.z);
+    shelf.rotation.y = drop.yaw;
+    const top = drop.tip.y - 0.05;
+    const height = top + 0.14;
+    // Open rack, so the drop-off stays visible from every side
+    for (let y = top; y > 0.1; y -= 0.42) shelf.add(block(0.7, 0.03, 0.32, MAT.wood, 0, y - 0.015, 0));
+    for (const x of [-0.335, 0.335]) {
+      for (const z of [-0.145, 0.145]) shelf.add(block(0.025, height, 0.025, MAT.frame, x, height / 2, z, 0.005));
+    }
+    shelf.add(mesh(new RoundedBoxGeometry(0.16, 0.12, 0.14, 2, 0.006), cardboard, 0.15, top - 0.42 + 0.06, 0));
+    group.add(shelf);
+
+    return (t) => {
+      const pose = t < tGrab ? grab : t >= tDrop ? drop : { tip: tipWorld(), quat: active.tool.getWorldQuaternion(new THREE.Quaternion()) };
+      box.position.copy(pose.tip);
+      box.quaternion.copy(pose.quat);
+    };
+  };
+}
+
+function drillProps(times, spins) {
+  return (at, group) => {
+    const tips = times.map((t) => at(t).tip);
+    const face = tips[0].z - 0.025;
+    addWall(group, face, tips[0].x);
+    const holes = tips.map((tip) => {
+      group.add(decal(new THREE.RingGeometry(0.014, 0.018, 32), MAT.mark, tip.x, tip.y, face - 0.001));
+      const hole = decal(new THREE.CircleGeometry(0.007, 24), MAT.hole, tip.x, tip.y, face - 0.0015);
+      group.add(hole);
+      return hole;
+    });
+    return (t) => {
+      holes.forEach((hole, i) => { hole.visible = t >= times[i]; });
+      active.tool.rotation.y = spins.some(([a, b]) => t >= a && t <= b) ? t * 60 : 0;
+    };
+  };
+}
+
+function noiseTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 1800; i++) {
+    const v = 150 + Math.floor(Math.random() * 90);
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 3, 2 + Math.random() * 3);
+  }
+  const texture = new THREE.CanvasTexture(c);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+// Paint or smooth a vertical strip: the coat grows over the range the tool has covered so far
+function coatProps({ from, to, gap, width, pad, color, rough }) {
+  return (at, group) => {
+    const contact = at(from);
+    const face = contact.tip.z + gap;
+    const x = contact.tip.x;
+    addWall(group, face, x);
+    const samples = [];
+    for (let t = from; t <= to + 1e-6; t += 0.05) samples.push([t, at(t).tip.y]);
+    const ys = samples.map(([, y]) => y);
+    const lo = Math.min(...ys) - pad;
+    const hi = Math.max(...ys) + pad;
+    if (rough) {
+      const patch = new THREE.MeshStandardMaterial({ color: '#cfc9bd', roughness: 1, map: noiseTexture() });
+      group.add(decal(new THREE.PlaneGeometry(width + 0.1, hi - lo + 0.08), patch, x, (lo + hi) / 2, face - 0.001));
+    } else {
+      const w = width / 2 + 0.03;
+      const h = (hi - lo) / 2 + 0.03;
+      const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-w, -h, 0), new THREE.Vector3(w, -h, 0), new THREE.Vector3(w, h, 0), new THREE.Vector3(-w, h, 0),
+      ]), new THREE.LineDashedMaterial({ color: '#2f6fde', dashSize: 0.02, gapSize: 0.012, toneMapped: false }));
+      outline.position.set(x, (lo + hi) / 2, face - 0.001);
+      outline.computeLineDistances();
+      group.add(outline);
+    }
+    const coat = decal(new THREE.PlaneGeometry(width, 1), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }), x, 0, face - 0.002);
+    group.add(coat);
+    return (t) => {
+      let a = Infinity;
+      let b = -Infinity;
+      for (const [ts, y] of samples) {
+        if (ts > t) break;
+        a = Math.min(a, y);
+        b = Math.max(b, y);
+      }
+      coat.visible = t >= from;
+      if (!coat.visible) return;
+      coat.scale.y = b - a + 2 * pad;
+      coat.position.y = (a + b) / 2;
+    };
+  };
+}
+
+function cleanProps(from, to) {
+  return (at, group) => {
+    const contact = at(from);
+    const top = contact.tip.y;
+    const x = contact.tip.x + 0.1;
+    group.add(block(0.8, 0.04, 0.5, MAT.wood, x, top - 0.02, 0.61));
+    for (const dx of [-0.36, 0.36]) {
+      for (const z of [0.4, 0.82]) group.add(block(0.04, top - 0.04, 0.04, MAT.frame, x + dx, (top - 0.04) / 2, z));
+    }
+    const zs = [];
+    for (let t = from; t <= to; t += 0.1) zs.push(at(t).tip.z);
+    const z0 = Math.min(...zs);
+    const z1 = Math.max(...zs);
+    const dirt = new THREE.MeshStandardMaterial({ color: '#7a5a3a', roughness: 1, transparent: true, depthWrite: false });
+    [[0.02, 0.0, 0.035], [-0.03, 0.35, 0.028], [0.025, 0.7, 0.04], [-0.01, 1.0, 0.025]].forEach(([dx, k, r]) => {
+      const stain = new THREE.Mesh(new THREE.CircleGeometry(r, 24), dirt);
+      stain.rotation.x = -Math.PI / 2;
+      stain.position.set(contact.tip.x + dx, top + 0.001, lerp(z0, z1, k));
+      group.add(stain);
+    });
+    return (t) => { dirt.opacity = 0.85 * (1 - clamp((t - from) / (to - from), 0, 1)); };
+  };
+}
+
+function taughtProps(times) {
+  return (at, group) => {
+    const geometry = new THREE.SphereGeometry(0.014, 16, 12);
+    times.forEach((t) => {
+      const dot = new THREE.Mesh(geometry, MAT.mark);
+      dot.position.copy(at(t).tip);
+      group.add(dot);
+    });
+  };
+}
+
+function clearProps() {
+  props.traverse((o) => {
+    o.geometry?.dispose();
+    if (o.material && !Object.values(MAT).includes(o.material) && o.material !== cardboard) o.material.dispose();
+  });
+  props.clear();
+  variants.forEach((v) => { v.tool.rotation.y = 0; });
+}
+
+function loadTask(def) {
+  clearProps();
+  setArm(def.arm);
+  const task = resolve(def);
+  player.task = task;
+  player.t = 0;
+  player.playing = false;
+  lastStep = -1;
+  task.update = def.props?.(poseAt, props) ?? null;
+
+  const points = [];
+  for (let t = 0; t <= task.duration; t += 0.04) points.push(poseAt(t).tip);
+  path.geometry.dispose();
+  path.geometry = new THREE.BufferGeometry().setFromPoints(points);
+  path.computeLineDistances();
+
+  zone.clear();
+  zone.add(new THREE.Mesh(new THREE.RingGeometry(task.zone - 0.015, task.zone, 96), zoneMaterial),
+    new THREE.Mesh(new THREE.CircleGeometry(task.zone, 96), zoneFill));
+
+  scrub.max = task.duration;
+  frameView(def.view ?? HOME_VIEW);
+  setMode('preview');
+  // Start once the tool swap and camera move have settled
+  animate('start', 900, () => {}, undefined, () => {
+    if (player.task === task && player.mode === 'preview') player.playing = true;
+  });
+}
+
+function clearTask() {
+  clearProps();
+  player.task = null;
+  player.playing = false;
+  idleState = homeState();
+}
+
+// ---------- UI ----------
+
+const chat = document.getElementById('chat');
+const badge = document.getElementById('badge');
+const timeline = document.getElementById('timeline');
+const playButton = document.getElementById('play');
+const scrub = document.getElementById('scrub');
+const stepLabel = document.getElementById('step');
+const runButton = document.getElementById('run');
+const teachButton = document.getElementById('teach');
+const saveButton = document.getElementById('saveStep');
+const stageHint = document.getElementById('stageHint');
+const ICONS = {
+  play: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>',
+  pause: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>',
+  replay: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1a5 5 0 1 1-4.9 6h1.6A3.5 3.5 0 1 0 6 2.5V4L3 2l3-2z"/></svg>',
+};
+
+function say(kind, text, meta) {
+  const el = document.createElement('div');
+  el.className = `msg ${kind}`;
+  el.textContent = text;
+  if (meta) {
+    const m = document.createElement('span');
+    m.className = 'meta';
+    m.textContent = meta;
+    el.append(m);
+  }
+  chat.append(el);
+  chat.scrollTop = chat.scrollHeight;
+  return el;
+}
+
+function reply(fn) {
+  const typing = say('bot typing', 'Genesis is planning…');
+  setTimeout(() => { typing.remove(); fn(); }, 700);
+}
+
+function setMode(mode) {
+  player.mode = mode;
+  const labels = { preview: 'PREVIEW', run: '● LIVE', teach: 'TEACH' };
+  badge.hidden = !labels[mode];
+  badge.textContent = labels[mode] ?? '';
+  badge.dataset.mode = mode;
+  timeline.hidden = !player.task;
+  scrub.disabled = playButton.disabled = mode === 'run';
+  path.visible = mode === 'preview';
+  zone.visible = !!player.task;
+  runButton.textContent = mode === 'run' ? 'Stop' : 'Run';
+  runButton.disabled = !player.task || mode === 'teach';
+  teachButton.disabled = mode === 'run';
+  document.getElementById('actions').hidden = mode === 'teach';
+  document.getElementById('teachBar').hidden = mode !== 'teach';
+  stageHint.textContent = mode === 'teach' ? 'Drag the arm · Drag elsewhere to rotate' : 'Drag to rotate';
+}
+
+let lastStep = -1;
+let lastIcon = '';
+function syncTimeline() {
+  const { task, t } = player;
+  scrub.value = t;
+  let i = task.steps.findIndex((k) => k.t >= t - 1e-3);
+  if (i < 0) i = task.steps.length - 1;
+  if (i !== lastStep) {
+    lastStep = i;
+    stepLabel.textContent = `Step ${i + 1}/${task.steps.length} · ${task.steps[i].label}`;
+  }
+  const icon = player.playing ? 'pause' : t >= task.duration ? 'replay' : 'play';
+  if (icon !== lastIcon) {
+    lastIcon = icon;
+    playButton.innerHTML = ICONS[icon];
+    playButton.setAttribute('aria-label', { play: 'Play preview', pause: 'Pause preview', replay: 'Replay preview' }[icon]);
+  }
+}
+
+function finishPlayback() {
+  player.playing = false;
+  if (player.mode !== 'run') return;
+  setMode('done');
+  say('bot', `✓ ${player.task.done}`);
+}
+
+function ask(text) {
+  const question = text.trim();
+  if (!question || player.mode === 'run') return;
+  say('user', question);
+  if (player.mode === 'teach') endTeach();
+  reply(() => {
+    if (/teach|learn|show you/i.test(question)) return startTeach();
+    const def = TASKS.find((d) => d.words.test(question.toLowerCase()));
+    if (!def) {
+      say('bot', 'I can’t plan that yet. Try a suggestion below, or tap Teach and show me how.');
+      return;
+    }
+    loadTask(def);
+    say('bot', `Preview ready: ${def.title}. Watch it above, then tap Run.`,
+      `${def.time} · ${player.task.steps.length} steps · keep ${def.zone} m clear`);
+  });
+}
+
+TASKS.forEach((def) => {
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.className = 'chip';
+  chip.textContent = def.chip;
+  chip.addEventListener('click', () => ask(def.chip));
+  document.getElementById('chips').append(chip);
+});
+
+document.getElementById('ask').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = document.getElementById('question');
+  ask(input.value);
+  input.value = '';
+});
+
+playButton.addEventListener('click', () => {
+  if (!player.task) return;
+  tweens.delete('start');
+  if (player.t >= player.task.duration) player.t = 0;
+  player.playing = !player.playing;
+  if (player.mode !== 'preview') setMode('preview');
+});
+
+scrub.addEventListener('input', () => {
+  tweens.delete('start');
+  player.t = Number(scrub.value);
+  player.playing = false;
+  if (player.mode !== 'preview') setMode('preview');
+});
+
+runButton.addEventListener('click', () => {
+  if (player.mode === 'run') {
+    player.playing = false;
+    setMode('stopped');
+    say('bot', 'Stopped. Genesis holds its position.');
+    return;
+  }
+  player.t = 0;
+  player.playing = true;
+  tweens.delete('start');
+  setMode('run');
+  say('bot', `Starting ${player.task.title}.`, `keep ${player.task.zone} m clear`);
+});
+
+// ---------- teach ----------
+
+let taught = [];
+let markers = [];
+
+function startTeach() {
+  clearTask();
+  taught = [];
+  frameView(HOME_VIEW);
+  setMode('teach');
+  saveButton.textContent = 'Save step';
+  say('bot', 'Teach mode: drag the arm to a position and tap Save step. Repeat, then tap Finish.');
+}
+
+function endTeach() {
+  markers.forEach((m) => { scene.remove(m); m.geometry.dispose(); });
+  markers = [];
+  setMode('idle');
+}
+
+teachButton.addEventListener('click', () => ask('Teach a new task'));
+
+document.getElementById('cancelTeach').addEventListener('click', () => {
+  endTeach();
+  say('bot', 'Teach mode closed.');
+});
+
+saveButton.addEventListener('click', () => {
+  taught.push({ ...idleState });
+  saveButton.textContent = `Save step (${taught.length})`;
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 16, 12), MAT.mark);
+  dot.position.copy(tipWorld());
+  scene.add(dot);
+  markers.push(dot);
+});
+
+document.getElementById('finishTeach').addEventListener('click', () => {
+  if (!taught.length) {
+    say('bot', 'Drag the arm and save at least one step first.');
+    return;
+  }
+  const times = taught.map((_, i) => 1.4 * (i + 1));
+  const def = {
+    title: 'your taught task', arm: active.id, time: `approx. ${taught.length * 15} s`, zone: 1.0,
+    done: 'Done. Taught task completed.', view: HOME_VIEW,
+    keys: [{ t: 0, home: true },
+      ...taught.map((s, i) => ({ ...s, t: times[i], label: `Taught step ${i + 1}` })),
+      { t: 1.4 * (taught.length + 1), home: true, label: 'Return to start' }],
+    props: taughtProps(times),
+  };
+  endTeach();
+  loadTask(def);
+  say('bot', `Saved. Here is the preview of your ${taught.length}-step task. Tap Run when it looks right.`,
+    `${def.time} · keep 1 m clear`);
+});
+
+// Drag the arm in teach mode; capture runs before OrbitControls so the view does not rotate
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const dragPlane = new THREE.Plane();
+const dragPoint = new THREE.Vector3();
+let drag = null;
+
+function castRay(event) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+}
+
+function hitArm(event) {
+  if (player.mode !== 'teach' || !active) return null;
+  castRay(event);
+  return raycaster.intersectObject(active.fore, true)[0] ?? null;
+}
+
+canvas.addEventListener('pointerdown', (event) => {
+  const hit = event.button === 0 ? hitArm(event) : null;
+  if (!hit) return;
+  drag = active.tool.getWorldPosition(new THREE.Vector3()).sub(hit.point);
+  dragPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), hit.point);
+  controls.enabled = false;
+  canvas.setPointerCapture(event.pointerId);
+  canvas.style.cursor = 'grabbing';
+}, { capture: true });
+
+canvas.addEventListener('pointermove', (event) => {
+  if (!drag) {
+    canvas.style.cursor = event.buttons === 0 && hitArm(event) ? 'grab' : '';
+    return;
+  }
+  castRay(event);
+  if (!raycaster.ray.intersectPlane(dragPlane, dragPoint)) return;
+  dragPoint.add(drag);
+  dragPoint.y = Math.max(dragPoint.y, 0.35);
+  const p = upper.parent.worldToLocal(dragPoint);
+  const wy = p.y - upper.position.y;
+  const wz = p.z - upper.position.z;
+  const max = active.fore.position.length() + active.tool.position.length() - 0.002;
+  const k = Math.min(1, max / Math.hypot(wy, wz));
+  idleState.wy = wy * k;
+  idleState.wz = wz * k;
+});
+
+function endDrag() {
+  if (!drag) return;
+  drag = null;
+  controls.enabled = true;
+  canvas.style.cursor = '';
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+// ---------- load and render ----------
+
+// Glossy clear-coated paint for the body
+function paint(m) {
+  return new THREE.MeshPhysicalMaterial({
+    name: m.name, color: m.color, roughness: 0.35, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.12,
+  });
+}
+
+new GLTFLoader().setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot.glb', (gltf) => {
+  const robot = gltf.scene;
+  const painted = new Map();
+  robot.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    if (o.material.name !== 'Body_White') return;
+    if (!painted.has(o.material)) painted.set(o.material, paint(o.material));
+    o.material = painted.get(o.material);
+  });
+  for (const name of Object.keys(FOLD)) {
+    const node = robot.getObjectByName(name);
+    joints[name] = { node, home: node.rotation.x };
+  }
+  upper = robot.getObjectByName('UpperArm_R');
+  upperHome = upper.rotation.x;
+  for (const id of ARM_IDS) {
+    const fore = robot.getObjectByName(id);
+    const tool = robot.getObjectByName(`${id}_Tool`);
+    fore.visible = id === 'Arm_Pick_Place';
+    variants.set(id, { id, fore, tool, foreHome: fore.rotation.x, toolHome: tool.rotation.x });
+  }
+  // The gripper's box becomes a separate prop that can be put down
+  variants.get('Arm_Pick_Place').tool.traverse((o) => {
+    if (o.isMesh && o.material.name === 'Cardboard') {
+      cardboard = o.material;
+      o.visible = false;
+    }
+  });
+  active = variants.get('Arm_Pick_Place');
+  rig.add(robot);
+  clearTask();
+  setMode('idle');
+  document.getElementById('status').hidden = true;
+  say('bot', 'Hi, I’m Genesis. Ask me for a task or teach me a new one. I always show you a 3D preview before I move.');
+}, undefined, (error) => {
+  console.error(error);
+  document.getElementById('status').textContent = 'The 3D model could not be loaded. Check that robot.glb is next to this page.';
+});
+
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  tweens.forEach((step) => step(now));
+  if (active) {
+    if (player.task) {
+      if (player.playing) {
+        player.t = Math.min(player.t + dt, player.task.duration);
+        if (player.t >= player.task.duration) finishPlayback();
+      }
+      applyState(sample(player.task, player.t));
+      rig.updateMatrixWorld(true);
+      player.task.update?.(player.t);
+      syncTimeline();
+    } else {
+      applyState(idleState);
+    }
+  }
+  controls.update();
+  composer.render();
+});
+</script>
+</body>
+</html>

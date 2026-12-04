@@ -157,24 +157,13 @@
 <section class="block" id="demo">
   <div class="wrap">
     <p class="label">// Live 3D demo</p>
-    <h2 class="title">Configure the robot in real time.</h2>
-    <p class="sub">Pick a colour and an arm tool, drag the arm to move it, drag elsewhere to rotate, scroll to zoom. Or ask the robot for a task in the companion app: it switches tool and previews the action in 3D.</p>
+    <h2 class="title">Configure the robot. Ask it for a task.</h2>
+    <p class="sub">Left: pick a colour and an arm tool, drag the arm, rotate and zoom. Right: the companion app. Ask the robot for a task and watch the 3D preview with steps, tool path and safety zone, then run it or teach a new one.</p>
     <div class="live">
-      <iframe class="demo-frame" id="demoFrame" src="demo/index.html" title="Real-time 3D robot configurator" allowfullscreen></iframe>
-      <div class="live-phone" aria-label="Companion app prototype">
-        <div class="live-screen">
-          <div class="live-top">Genesis <span>online</span></div>
-          <div class="live-log" id="appLog" role="log" aria-live="polite"></div>
-          <div class="live-chips" id="appChips" aria-label="Suggested tasks"></div>
-          <div class="live-colors" id="appColors" aria-label="Robot colour"></div>
-          <form class="live-input" id="appForm" autocomplete="off">
-            <input id="appInput" type="text" maxlength="80" placeholder="Ask your robot…" aria-label="Ask your robot">
-            <button type="submit" aria-label="Send">›</button>
-          </form>
-        </div>
-      </div>
+      <iframe class="demo-frame" src="demo/index.html?embed" title="Real-time 3D robot configurator" allowfullscreen></iframe>
+      <iframe class="app-frame" src="demo/app.html?embed" title="Genesis companion app prototype"></iframe>
     </div>
-    <p class="demo-note">Working prototype built with Blender, Python and three.js. <a href="demo/index.html" target="_blank" rel="noopener">Open the configurator full screen ›</a></p>
+    <p class="demo-note">Working prototypes built with Blender, Python and three.js. Open full screen: <a href="demo/index.html" target="_blank" rel="noopener">configurator ›</a> · <a href="demo/app.html" target="_blank" rel="noopener">companion app ›</a></p>
   </div>
 </section>
 
@@ -285,6 +274,5 @@
   </div>
 </footer>
 
-<script src="app.js"></script>
 </body>
 </html>
