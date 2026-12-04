@@ -63,6 +63,9 @@
   .badge[data-mode="teach"] { background: var(--dark); }
   .badge[hidden] { display: none; }
   .stage-hint { position: absolute; right: 10px; bottom: 8px; margin: 0; font: 500 10px/1.3 var(--mono); color: var(--muted); pointer-events: none; }
+  .colors { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+  .colors button { width: 16px; height: 16px; padding: 0; border: 1px solid rgba(0, 0, 0, 0.18); border-radius: 50%; background: var(--c); }
+  .colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px #ececea, 0 0 0 3px var(--ink); }
   .status {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     padding: 20px; text-align: center; font-size: 15px; pointer-events: none;
@@ -142,6 +145,7 @@
       <section class="stage" id="stage" aria-label="3D preview of the robot">
         <canvas id="canvas"></canvas>
         <span class="badge" id="badge" hidden></span>
+        <div class="colors" id="colors" role="group" aria-label="Robot colour"></div>
         <p class="stage-hint" id="stageHint">Drag to rotate</p>
         <div class="status" id="status" role="status">Loading 3D model…</div>
       </section>
@@ -1012,6 +1016,38 @@ function paint(m) {
   });
 }
 
+// Body colour, kept in sync with the configurator (other frame or tab, same site)
+const COLORS = [
+  { name: 'White', hex: '#f0f0f0' }, { name: 'Red', hex: '#c8102e' }, { name: 'Green', hex: '#1f8a4c' },
+  { name: 'Blue', hex: '#1e5aa8' }, { name: 'Black', hex: '#1b1c1e' }, { name: 'Yellow', hex: '#f2c200' },
+];
+const bodyMaterials = new Set();
+const targetColor = new THREE.Color(COLORS[0].hex);
+const colorButtons = COLORS.map((c) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.title = c.name;
+  b.setAttribute('aria-label', c.name);
+  b.setAttribute('aria-pressed', String(c === COLORS[0]));
+  b.style.setProperty('--c', c.hex);
+  b.addEventListener('click', () => { setColor(c.name); shareColor(c.name); });
+  document.getElementById('colors').append(b);
+  return b;
+});
+function setColor(name) {
+  const i = COLORS.findIndex((c) => c.name === name);
+  if (i < 0) return;
+  targetColor.set(COLORS[i].hex);
+  colorButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+}
+const colorChannel = 'BroadcastChannel' in window ? new BroadcastChannel('genesis-robot') : null;
+function shareColor(name) {
+  colorChannel?.postMessage({ color: name });
+  try { localStorage.setItem('genesis-robot-color', name); } catch {}
+}
+colorChannel?.addEventListener('message', (event) => setColor(event.data?.color));
+try { setColor(localStorage.getItem('genesis-robot-color')); } catch {}
+
 new GLTFLoader().setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot.glb', (gltf) => {
   const robot = gltf.scene;
   const painted = new Map();
@@ -1022,7 +1058,9 @@ new GLTFLoader().setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot
     if (o.material.name !== 'Body_White') return;
     if (!painted.has(o.material)) painted.set(o.material, paint(o.material));
     o.material = painted.get(o.material);
+    bodyMaterials.add(o.material);
   });
+  bodyMaterials.forEach((m) => m.color.copy(targetColor));
   for (const name of Object.keys(FOLD)) {
     const node = robot.getObjectByName(name);
     joints[name] = { node, home: node.rotation.x };
@@ -1073,6 +1111,7 @@ renderer.setAnimationLoop((now) => {
     }
   }
   controls.update();
+  bodyMaterials.forEach((m) => m.color.lerp(targetColor, 0.15));
   composer.render();
 });
 </script>
