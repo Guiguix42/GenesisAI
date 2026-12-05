@@ -63,9 +63,6 @@
   .badge[data-mode="teach"] { background: var(--dark); }
   .badge[hidden] { display: none; }
   .stage-hint { position: absolute; right: 10px; bottom: 8px; margin: 0; font: 500 10px/1.3 var(--mono); color: var(--muted); pointer-events: none; }
-  .colors { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
-  .colors button { width: 16px; height: 16px; padding: 0; border: 1px solid rgba(0, 0, 0, 0.18); border-radius: 50%; background: var(--c); }
-  .colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px #ececea, 0 0 0 3px var(--ink); }
   .status {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     padding: 20px; text-align: center; font-size: 15px; pointer-events: none;
@@ -109,6 +106,10 @@
   body.embed .page { display: block; height: 100%; min-height: 0; padding: 0; }
   body.embed .intro { display: none; }
   body.embed .phone { width: 100%; height: 100%; min-height: 0; box-shadow: none; }
+
+  .colors { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+  .colors button { width: 16px; height: 16px; padding: 0; border: 1px solid rgba(0, 0, 0, 0.18); border-radius: 50%; background: var(--c); }
+  .colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px #ececea, 0 0 0 3px var(--ink); }
 </style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }
@@ -344,7 +345,7 @@ sun.shadow.camera.left = sun.shadow.camera.bottom = -1.8;
 sun.shadow.camera.right = sun.shadow.camera.top = 1.8;
 sun.shadow.camera.near = 1;
 sun.shadow.camera.far = 12;
-sun.shadow.radius = 14;
+sun.shadow.radius = 9;
 sun.shadow.blurSamples = 24;
 sun.shadow.bias = -0.0005;
 scene.add(sun);
@@ -352,14 +353,33 @@ const rim = new THREE.DirectionalLight(0xffffff, 0.7);
 rim.position.set(3, 3, -4);
 scene.add(rim);
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.25 }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.5 }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
+function contactShadow() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const gradient = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gradient.addColorStop(0, 'rgba(0,0,0,0.6)');
+  gradient.addColorStop(0.45, 'rgba(0,0,0,0.35)');
+  gradient.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gradient;
+  g.fillRect(0, 0, 256, 256);
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2;
+  blob.position.y = 0.001;
+  return blob;
+}
+
 const rig = new THREE.Group();
 const props = new THREE.Group();
 scene.add(rig, props);
+// Moves with the robot when it drives or turns
+rig.add(contactShadow());
 
 // Safety zone on the floor and the planned tool path
 const zoneMaterial = new THREE.MeshBasicMaterial({ color: '#f0a020', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
@@ -376,7 +396,9 @@ scene.add(path);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
+// Live AO only adds contact shadows between moving parts; crevices come from the baked AO maps
 const aoPass = new GTAOPass(scene, camera);
+aoPass.blendIntensity = 0.6;
 aoPass.updateGtaoMaterial({ radius: 0.35, distanceFallOff: 1, thickness: 1, samples: 16 });
 aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, samples: 16 });
 composer.addPass(aoPass);
@@ -415,7 +437,7 @@ function animate(key, duration, update, ease = easeInOut, done) {
 function frameView([position, target]) {
   const p0 = camera.position.clone();
   const t0 = controls.target.clone();
-  const s0 = sun.position.clone();
+  const s0 = sunHome.clone();
   const p1 = new THREE.Vector3(...position);
   const t1 = new THREE.Vector3(...target);
   const s1 = new THREE.Vector3(p1.x, 0, p1.z).normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, -0.6)
@@ -423,10 +445,16 @@ function frameView([position, target]) {
   animate('camera', 1000, (k) => {
     camera.position.lerpVectors(p0, p1, k);
     controls.target.lerpVectors(t0, t1, k);
-    sun.position.lerpVectors(s0, s1, k);
+    sunHome.lerpVectors(s0, s1, k);
   });
 }
-sun.position.set(-2, 5, 3);
+const sunHome = new THREE.Vector3(-2, 5, 3);
+// Slow drift of the key light so the shadow moves a little; off for reduced motion
+const DRIFT = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
+function driftSun(now) {
+  sun.position.copy(sunHome).applyAxisAngle(THREE.Object3D.DEFAULT_UP, DRIFT * 0.35 * Math.sin(now * 0.00025));
+  sun.position.y += DRIFT * 0.6 * Math.sin(now * 0.00017);
+}
 frameView(HOME_VIEW);
 
 // ---------- robot ----------
@@ -1009,10 +1037,11 @@ canvas.addEventListener('pointercancel', endDrag);
 
 // ---------- load and render ----------
 
-// Glossy clear-coated paint for the body
+// Soft-touch satin finish: broad, low highlight and a velvety sheen at grazing angles
 function paint(m) {
   return new THREE.MeshPhysicalMaterial({
-    name: m.name, color: m.color, roughness: 0.35, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.12,
+    name: m.name, color: m.color, roughness: 0.65, metalness: 0, specularIntensity: 0.6,
+    sheen: 0.35, sheenRoughness: 0.9, sheenColor: 0xffffff, aoMap: m.aoMap,
   });
 }
 
@@ -1055,7 +1084,8 @@ new GLTFLoader().setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot
     if (!o.isMesh) return;
     o.castShadow = true;
     o.receiveShadow = true;
-    if (o.material.name !== 'Body_White') return;
+    // Each part has its own copy (own baked AO map), named Body_White_<part>
+    if (!o.material.name.startsWith('Body_White')) return;
     if (!painted.has(o.material)) painted.set(o.material, paint(o.material));
     o.material = painted.get(o.material);
     bodyMaterials.add(o.material);
@@ -1075,8 +1105,10 @@ new GLTFLoader().setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot
   }
   // The gripper's box becomes a separate prop that can be put down
   variants.get('Arm_Pick_Place').tool.traverse((o) => {
-    if (o.isMesh && o.material.name === 'Cardboard') {
-      cardboard = o.material;
+    if (o.isMesh && o.material.name.startsWith('Cardboard')) {
+      // The baked AO belongs to the gripper's UVs, not to the prop boxes
+      cardboard = o.material.clone();
+      cardboard.aoMap = null;
       o.visible = false;
     }
   });
@@ -1096,6 +1128,7 @@ renderer.setAnimationLoop((now) => {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   tweens.forEach((step) => step(now));
+  driftSun(now);
   if (active) {
     if (player.task) {
       if (player.playing) {
