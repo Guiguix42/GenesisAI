@@ -57,6 +57,8 @@ section.block.alt { background: var(--card); }
 .letter li::before { content: "\2013"; position: absolute; left: 0; color: var(--red); }
 .letter strong { color: var(--ink); font-weight: 500; }
 .sign { margin-top: 28px; }
+/* multiply drops the scan's light background on the grey page */
+.signature { width: 190px; margin-top: 4px; mix-blend-mode: multiply; }
 
 /* VISION */
 .hero-row { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 32px; align-items: center; margin-top: 44px; }
