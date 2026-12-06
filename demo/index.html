@@ -128,7 +128,7 @@
   }
 </style>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }
 </script>
 </head>
 <body>
@@ -175,20 +175,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { COLORS, LOGO_DECALS } from './colors.js';
 
-const COLORS = [
-  { name: 'White', hex: '#f0f0f0' },
-  { name: 'Red', hex: '#c8102e' },
-  { name: 'Green', hex: '#1f8a4c' },
-  { name: 'Blue', hex: '#1e5aa8' },
-  { name: 'Black', hex: '#1b1c1e' },
-  { name: 'Yellow', hex: '#f2c200' },
-];
 // icon: SVG shapes on a 24x24 grid
 const ARMS = [
   { id: 'Arm_Hand', name: 'Standard hand',
@@ -459,6 +453,7 @@ function logoDecal(size, x, y, z) {
 function setColor(color) {
   targetColor.set(color.body ?? color.hex);
   document.getElementById('colorName').textContent = color.name;
+  document.querySelector('.app-link').href = `./app.html?color=${encodeURIComponent(color.name)}`;
   logoTarget = color.logo ? 1 : 0;
   if (color.logo) loadLogo(color.logo);
 }
@@ -624,8 +619,10 @@ function paint(m) {
   });
 }
 
+// Geometry is Draco-compressed; preload fetches the decoder alongside the model
+const draco = new DRACOLoader().setDecoderPath('./vendor/jsm/libs/draco/gltf/').preload();
 // no-cache: pick up a freshly exported model without a hard reload
-new GLTFLoader().setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot.glb', (gltf) => {
+new GLTFLoader().setDRACOLoader(draco).setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot.glb', (gltf) => {
   robot = gltf.scene;
   partNames = new Set(gltf.parser.json.nodes.map((n) => n.name));
   const painted = new Map();
@@ -646,9 +643,7 @@ new GLTFLoader().setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot
   }
   upper = robot.getObjectByName('UpperArm_R');
   upperHome = upper.rotation.x;
-  // Logo decals sit just in front of the flat front faces (robot faces +Z)
-  robot.getObjectByName('Head').add(logoDecal(0.15, 0, 0.22, 0.0665));
-  robot.getObjectByName('Torso_Lower').add(logoDecal(0.11, 0, 0.27, 0.0515));
+  for (const [name, ...at] of LOGO_DECALS) robot.getObjectByName(name).add(logoDecal(...at));
   const upperL = robot.getObjectByName('UpperArm_L');
   const foreL = robot.getObjectByName('Forearm_L');
   left = { upper: upperL, fore: foreL, upperHome: upperL.rotation.x, foreHome: foreL.rotation.x };

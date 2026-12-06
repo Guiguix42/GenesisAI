@@ -95,6 +95,19 @@
   .actions[hidden] { display: none; }
   .pill { height: 46px; padding: 0 10px; border: 2px solid var(--dark); border-radius: 999px; font-size: 16px; font-weight: 600; background: #ffffff; }
   .pill.primary { color: #ffffff; background: var(--dark); }
+  /* Emergency stop while a task runs */
+  .pill.stop {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    border-color: var(--red); background: var(--red);
+    box-shadow: 0 0 0 4px rgba(227, 38, 47, 0.18), 0 0 18px 2px rgba(227, 38, 47, 0.55);
+    animation: stop-glow 1.2s ease-in-out infinite alternate;
+  }
+  .pill.stop::before { content: ""; width: 12px; height: 12px; border-radius: 2px; background: currentColor; }
+  .pill.stop:focus-visible { outline-color: var(--red); }
+  @keyframes stop-glow {
+    to { box-shadow: 0 0 0 6px rgba(227, 38, 47, 0.22), 0 0 26px 6px rgba(227, 38, 47, 0.7); }
+  }
+  @media (prefers-reduced-motion: reduce) { .pill.stop { animation: none; } }
   .home-bar { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #111111; }
 
   @media (max-width: 900px) {
@@ -106,13 +119,9 @@
   body.embed .page { display: block; height: 100%; min-height: 0; padding: 0; }
   body.embed .intro { display: none; }
   body.embed .phone { width: 100%; height: 100%; min-height: 0; box-shadow: none; }
-
-  .colors { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
-  .colors button { width: 16px; height: 16px; padding: 0; border: 1px solid rgba(0, 0, 0, 0.18); border-radius: 50%; background: var(--c); }
-  .colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px #ececea, 0 0 0 3px var(--ink); }
 </style>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }
 </script>
 </head>
 <body>
@@ -146,7 +155,6 @@
       <section class="stage" id="stage" aria-label="3D preview of the robot">
         <canvas id="canvas"></canvas>
         <span class="badge" id="badge" hidden></span>
-        <div class="colors" id="colors" role="group" aria-label="Robot colour"></div>
         <p class="stage-hint" id="stageHint">Drag to rotate</p>
         <div class="status" id="status" role="status">Loading 3D model…</div>
       </section>
@@ -194,12 +202,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { COLORS, LOGO_DECALS } from './colors.js';
 
 const { degToRad: rad, radToDeg: deg, lerp, clamp } = THREE.MathUtils;
 
@@ -827,6 +837,7 @@ function setMode(mode) {
   path.visible = mode === 'preview';
   zone.visible = !!player.task;
   runButton.textContent = mode === 'run' ? 'Stop' : 'Run';
+  runButton.classList.toggle('stop', mode === 'run');
   runButton.disabled = !player.task || mode === 'teach';
   teachButton.disabled = mode === 'run';
   document.getElementById('actions').hidden = mode === 'teach';
@@ -1040,44 +1051,48 @@ canvas.addEventListener('pointercancel', endDrag);
 // Soft-touch satin finish: broad, low highlight and a velvety sheen at grazing angles
 function paint(m) {
   return new THREE.MeshPhysicalMaterial({
-    name: m.name, color: m.color, roughness: 0.65, metalness: 0, specularIntensity: 0.6,
+    name: m.name, color: targetColor, roughness: 0.65, metalness: 0, specularIntensity: 0.6,
     sheen: 0.35, sheenRoughness: 0.9, sheenColor: 0xffffff, aoMap: m.aoMap,
   });
 }
 
-// Body colour, kept in sync with the configurator (other frame or tab, same site)
-const COLORS = [
-  { name: 'White', hex: '#f0f0f0' }, { name: 'Red', hex: '#c8102e' }, { name: 'Green', hex: '#1f8a4c' },
-  { name: 'Blue', hex: '#1e5aa8' }, { name: 'Black', hex: '#1b1c1e' }, { name: 'Yellow', hex: '#f2c200' },
-];
+// Colour and livery are set in the configurator only; the app follows it live (other frame or tab, same site)
 const bodyMaterials = new Set();
-const targetColor = new THREE.Color(COLORS[0].hex);
-const colorButtons = COLORS.map((c) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.title = c.name;
-  b.setAttribute('aria-label', c.name);
-  b.setAttribute('aria-pressed', String(c === COLORS[0]));
-  b.style.setProperty('--c', c.hex);
-  b.addEventListener('click', () => { setColor(c.name); shareColor(c.name); });
-  document.getElementById('colors').append(b);
-  return b;
+const targetColor = new THREE.Color();
+const logoMaterial = new THREE.MeshStandardMaterial({
+  transparent: true, opacity: 0, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, visible: false,
 });
-function setColor(name) {
-  const i = COLORS.findIndex((c) => c.name === name);
-  if (i < 0) return;
-  targetColor.set(COLORS[i].hex);
-  colorButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-}
-const colorChannel = 'BroadcastChannel' in window ? new BroadcastChannel('genesis-robot') : null;
-function shareColor(name) {
-  colorChannel?.postMessage({ color: name });
-  try { localStorage.setItem('genesis-robot-color', name); } catch {}
-}
-colorChannel?.addEventListener('message', (event) => setColor(event.data?.color));
-try { setColor(localStorage.getItem('genesis-robot-color')); } catch {}
+let logoTarget = 0;
+let logoUrl = null;
 
-new GLTFLoader().setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot.glb', (gltf) => {
+function applyColor(name) {
+  const color = COLORS.find((c) => c.name === name);
+  if (!color) return false;
+  targetColor.set(color.body ?? color.hex);
+  logoTarget = color.logo ? 1 : 0;
+  if (color.logo && color.logo !== logoUrl) {
+    logoUrl = color.logo;
+    new THREE.TextureLoader().load(color.logo, (texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      logoMaterial.map = texture;
+      logoMaterial.needsUpdate = true;
+    }, undefined, () => console.warn(`Livery logo not found: ${color.logo}`));
+  }
+  return true;
+}
+
+let storedColor = null;
+try { storedColor = localStorage.getItem('genesis-robot-color'); } catch {}
+// ?color= comes from the configurator's link; otherwise the last colour picked there
+applyColor(new URLSearchParams(location.search).get('color')) || applyColor(storedColor) || applyColor(COLORS[0].name);
+if ('BroadcastChannel' in window) {
+  new BroadcastChannel('genesis-robot').addEventListener('message', (event) => applyColor(event.data?.color));
+}
+
+// Geometry is Draco-compressed; preload fetches the decoder alongside the model
+const draco = new DRACOLoader().setDecoderPath('./vendor/jsm/libs/draco/gltf/').preload();
+new GLTFLoader().setDRACOLoader(draco).setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot.glb', (gltf) => {
   const robot = gltf.scene;
   const painted = new Map();
   robot.traverse((o) => {
@@ -1090,13 +1105,18 @@ new GLTFLoader().setRequestHeader({ 'Cache-Control': 'no-cache' }).load('./robot
     o.material = painted.get(o.material);
     bodyMaterials.add(o.material);
   });
-  bodyMaterials.forEach((m) => m.color.copy(targetColor));
   for (const name of Object.keys(FOLD)) {
     const node = robot.getObjectByName(name);
     joints[name] = { node, home: node.rotation.x };
   }
   upper = robot.getObjectByName('UpperArm_R');
   upperHome = upper.rotation.x;
+  for (const [name, size, x, y, z] of LOGO_DECALS) {
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(size, size), logoMaterial);
+    decal.position.set(x, y, z);
+    decal.receiveShadow = true;
+    robot.getObjectByName(name).add(decal);
+  }
   for (const id of ARM_IDS) {
     const fore = robot.getObjectByName(id);
     const tool = robot.getObjectByName(`${id}_Tool`);
@@ -1145,6 +1165,8 @@ renderer.setAnimationLoop((now) => {
   }
   controls.update();
   bodyMaterials.forEach((m) => m.color.lerp(targetColor, 0.15));
+  logoMaterial.opacity += (logoTarget - logoMaterial.opacity) * 0.15;
+  logoMaterial.visible = !!logoMaterial.map && logoMaterial.opacity > 0.01;
   composer.render();
 });
 </script>
