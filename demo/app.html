@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Genesis Companion App</title>
+<title>Eno Companion App</title>
 <style>
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -107,6 +107,8 @@
   .choice svg { flex: none; width: 28px; height: 28px; }
   .choice strong { display: block; font-size: 17px; font-weight: 600; }
   .choice small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.3; color: #666666; }
+  .start-note { margin: 6px 4px 0; font-size: 14px; line-height: 1.35; color: var(--red); }
+  .start-note .pill { display: block; height: 40px; margin-top: 10px; padding: 0 18px; font-size: 14px; color: var(--ink); }
 
   .stage { position: relative; flex: none; height: 34%; margin: 0 12px; overflow: hidden; border-radius: 20px; background: #ececea; }
   .views { position: absolute; top: 8px; right: 8px; display: flex; padding: 2px; border-radius: 9px; background: rgba(255, 255, 255, 0.85); }
@@ -208,14 +210,14 @@
   <section class="intro">
     <div class="rule" aria-hidden="true"></div>
     <header>
-      <h1>Genesis companion app</h1>
+      <h1>Eno companion app</h1>
       <p class="lead">Stay in touch with your robot, at home or away. See what it sees, always know what it is doing, and stop it at any time.</p>
     </header>
     <div class="rule" aria-hidden="true"></div>
     <ol class="points">
       <li><span class="num">01</span>Choose: check status, remote control or train</li>
       <li><span class="num">02</span>Pick the right tool, then preview every task in 3D before it runs</li>
-      <li><span class="num">03</span>Robot view shows the live 3D scan; Stop halts everything</li>
+      <li><span class="num">03</span>Robot view shows what Eno’s camera sees; Stop halts everything</li>
     </ol>
     <a class="back" href="./index.html">‹ Back to the configurator</a>
     <div class="rule" aria-hidden="true"></div>
@@ -230,8 +232,8 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></svg>
         </button>
         <div class="who">
-          <h2>Genesis</h2>
-          <p class="activity" id="activity" role="status">Connecting…</p>
+          <h2>Eno</h2>
+          <p class="activity" id="activity" role="status">Loading 3D model…</p>
         </div>
         <button class="estop" id="estop" type="button" aria-pressed="false" aria-label="Emergency stop">STOP</button>
       </header>
@@ -240,7 +242,7 @@
         <p class="start-lead">What would you like to do?</p>
         <button class="choice" type="button" data-go="monitor">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span><strong>Check status</strong><small>See what Genesis sees and check that all is OK</small></span>
+          <span><strong>Check status</strong><small>See what Eno sees and check that all is OK</small></span>
         </button>
         <button class="choice" type="button" data-go="remote">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M12 9v7M5 20v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2z"/></svg>
@@ -250,6 +252,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="19" cy="14" r="2"/><path d="M6.2 16.3l4.6-6.6M13.6 9.4l3.8 3.4"/></svg>
           <span><strong>Train</strong><small>Teach a new task by guiding the arm</small></span>
         </button>
+        <p class="start-note" id="loadNote" role="alert" hidden>
+          The 3D model could not be loaded. Check that the local web server is running.
+          <button class="pill" id="retry" type="button">Try again</button>
+        </p>
       </section>
 
       <section class="stage" id="stage" aria-label="3D preview of the robot">
@@ -279,7 +285,7 @@
 
       <div class="chips" id="chips" role="group" aria-label="Suggestions"></div>
       <form class="ask" id="ask">
-        <input id="question" type="text" autocomplete="off" placeholder="Ask Genesis…" aria-label="Ask Genesis">
+        <input id="question" type="text" autocomplete="off" placeholder="Ask Eno…" aria-label="Ask Eno">
         <button class="send" type="submit" aria-label="Send">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
         </button>
@@ -313,7 +319,7 @@
 
       <section class="halt" aria-live="assertive">
         <h3>Emergency stop active</h3>
-        <p>Genesis has stopped and holds its position. Check the area around the robot before you release the stop.</p>
+        <p>Eno has stopped and holds its position. Check the area around the robot before you release the stop.</p>
         <button class="pill primary" id="release" type="button">Release stop</button>
       </section>
 
@@ -340,10 +346,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ARMS, COLORS, LOGO_DECALS } from './config.js';
@@ -367,7 +375,8 @@ const TIP = { Arm_Hand: 0.1, Arm_Drilling: 0.275, Arm_Wall_Smoothing: 0.18, Arm_
 const FOLD = { Leg_Lower: -47, Torso_Lower: 94, Head: -47 };
 const FIELDS = ['x', 'z', 'yaw', 'c', 'wy', 'wz', 'w'];
 const MIN_SCALE = 0.001;
-const LIVE_LAYER = 1;
+// The room is on its own layer: only the head camera shows it
+const ROOM_LAYER = 1;
 const HOME_VIEW = [[-2.3, 1.5, 2.9], [0, 0.8, 0.1]];
 const WALL_VIEW = [[-2.4, 1.7, -1.9], [-0.1, 0.95, 0.4]];
 
@@ -483,7 +492,9 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene();
 // Above 1 so the backdrop stays near white after tone mapping
 scene.background = new THREE.Color().setRGB(1.3, 1.3, 1.27);
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const pmrem = new THREE.PMREMGenerator(renderer);
+const studio = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = studio;
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
 camera.position.set(...HOME_VIEW[0]);
@@ -548,7 +559,6 @@ scene.add(zone);
 const path = new THREE.Line(new THREE.BufferGeometry(),
   new THREE.LineDashedMaterial({ color: '#2f6fde', dashSize: 0.025, gapSize: 0.018, toneMapped: false }));
 path.visible = false;
-path.layers.enable(LIVE_LAYER);
 scene.add(path);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
@@ -559,6 +569,28 @@ aoPass.blendIntensity = 0.6;
 aoPass.updateGtaoMaterial({ radius: 0.35, distanceFallOff: 1, thickness: 1, samples: 16 });
 aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, samples: 16 });
 composer.addPass(aoPass);
+// Robot camera look: wide-angle barrel distortion and vignette, only in the robot view.
+// The scene is rendered with a wider field of view; the distortion pulls it into the frame,
+// so the corners bow outward like a real wide lens.
+const lensPass = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, aspect: { value: 1 }, barrel: { value: 0.28 }, vignette: { value: 0.55 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform float aspect, barrel, vignette;
+    varying vec2 vUv;
+    void main() {
+      vec2 d = (vUv - 0.5) * vec2(aspect, 1.0);
+      // 1 at the corners
+      float r2 = dot(d, d) / (0.25 * (aspect * aspect + 1.0));
+      vec2 uv = 0.5 + (vUv - 0.5) * (1.0 + barrel * r2) / (1.0 + barrel);
+      vec3 color = texture2D(tDiffuse, uv).rgb;
+      color *= 1.0 - vignette * smoothstep(0.15, 1.1, r2);
+      gl_FragColor = vec4(color, 1.0);
+    }`,
+});
+lensPass.enabled = false;
+composer.addPass(lensPass);
 composer.addPass(new OutputPass());
 
 new ResizeObserver(() => {
@@ -570,269 +602,94 @@ new ResizeObserver(() => {
   composer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  lensPass.uniforms.aspect.value = w / h;
 }).observe(stage);
 
 // ---------- robot view ----------
 
-// Stand-in for the robot's Gaussian-splat scan: every surface is redrawn as soft point splats.
-// Splats live on their own layer, so the camera shows either the model or the scan.
-const SPLATS_PER_M2 = 14000;
-const SPLAT_LIGHT = new THREE.Vector3(-0.3, 0.5, -0.8).normalize();
-// Camera position in the head's frame, just in front of its face
-const EYE = [0, 0.36, 0.09];
-const splatMaterial = new THREE.ShaderMaterial({
-  uniforms: { pixelsPerMetre: { value: 1 } },
-  vertexShader: `
-    attribute float size;
-    attribute vec3 tint;
-    uniform float pixelsPerMetre;
-    varying vec3 vTint;
-    void main() {
-      #ifdef SRGB_TINT
-        vTint = pow(tint, vec3(2.2));
-      #else
-        vTint = tint;
-      #endif
-      vec4 mv = modelViewMatrix * vec4(position, 1.0);
-      gl_Position = projectionMatrix * mv;
-      gl_PointSize = size * length(modelMatrix[0].xyz) * pixelsPerMetre / -mv.z;
-    }`,
-  // Gaussian falloff as dithered coverage: soft edges without sorting the splats
-  fragmentShader: `
-    varying vec3 vTint;
-    void main() {
-      vec2 p = gl_PointCoord * 2.0 - 1.0;
-      float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-      if (exp(-2.2 * dot(p, p)) < noise) discard;
-      gl_FragColor = vec4(vTint, 1.0);
-    }`,
-});
-// Same splats, with colours given as sRGB bytes straight from a photo
-const scanMaterial = splatMaterial.clone();
-scanMaterial.defines = { SRGB_TINT: '' };
-scanMaterial.uniforms = splatMaterial.uniforms;
+// Camera position in the head's frame: inside the black top, above the shoulders and arms
+const EYE = [0, 0.44, 0.05];
 
-function splatCloud(mesh, max = 30000) {
-  const position = mesh.geometry.attributes.position;
-  const index = mesh.geometry.index;
-  const triangles = (index ? index.count : position.count) / 3;
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  const c = new THREE.Vector3();
-  const corners = (t) => {
-    [a, b, c].forEach((v, i) => v.fromBufferAttribute(position, index ? index.getX(3 * t + i) : 3 * t + i));
-    b.sub(a);
-    c.sub(a);
-  };
-  const cumulative = new Float32Array(triangles);
-  let area = 0;
-  for (let t = 0; t < triangles; t++) {
-    corners(t);
-    area += new THREE.Vector3().crossVectors(b, c).length() / 2;
-    cumulative[t] = area;
-  }
-  const count = Math.round(clamp(area * SPLATS_PER_M2, 24, max));
-  const spacing = Math.sqrt(area / count);
-  const toWorld = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
-  const normal = new THREE.Vector3();
-  const points = new Float32Array(count * 3);
-  const tints = new Float32Array(count * 3);
-  const sizes = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    const r = Math.random() * area;
-    let lo = 0;
-    let hi = triangles - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (cumulative[mid] < r) lo = mid + 1; else hi = mid;
-    }
-    corners(lo);
-    let u = Math.random();
-    let v = Math.random();
-    if (u + v > 1) {
-      u = 1 - u;
-      v = 1 - v;
-    }
-    normal.crossVectors(b, c).applyMatrix3(toWorld).normalize();
-    a.addScaledVector(b, u).addScaledVector(c, v).toArray(points, 3 * i);
-    const light = 0.6 + 0.3 * Math.max(0, normal.dot(SPLAT_LIGHT)) + 0.1 * normal.y + 0.1 * (Math.random() - 0.5);
-    mesh.material.color.toArray(tints, 3 * i);
-    for (let k = 0; k < 3; k++) tints[3 * i + k] *= light;
-    sizes[i] = spacing * (2.8 + 1.8 * Math.random());
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));
-  geometry.setAttribute('tint', new THREE.BufferAttribute(tints, 3));
-  geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-  const cloud = new THREE.Points(geometry, splatMaterial);
-  cloud.layers.set(LIVE_LAYER);
-  return cloud;
-}
+// ---------- room ----------
 
-// Each cloud is a child of its mesh, so it follows the joints and hides with the mesh
-function splatify(root) {
-  root.updateMatrixWorld(true);
-  const meshes = [];
-  root.traverse((o) => { if (o.isMesh && !o.material.transparent && !o.userData.splats) meshes.push(o); });
-  for (const m of meshes) {
-    m.userData.splats = true;
-    m.add(splatCloud(m));
-  }
-}
+// What the robot's camera sees around it: a kitchen modelled after the floor plan and the
+// reference photo, with its lighting path-traced and baked in Blender (../kitchen/build_kitchen.py).
+// The layout: the kitchen run with the range on the wall ahead, tall cabinets to the left, the
+// island with stools behind, then the dining area and the mud zone.
+// Metres, robot at the origin facing +Z; plan-right is the robot's right, so it is -X here.
+const KITCHEN = './kitchen/';
+// Each LM_ group carries baked diffuse light (second UV set) stored as sqrt(light / scale).
+// It replaces the image-based diffuse light, so only reflections come from the panorama.
+const BAKED_LIGHT = THREE.ShaderChunk.lights_fragment_maps
+  .replace('lightMapTexel.rgb * lightMapIntensity', 'lightMapTexel.rgb * lightMapTexel.rgb * lightMapIntensity')
+  .replace('irradiance += lightMapIrradiance;', 'iblIrradiance += lightMapIrradiance;')
+  .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '');
+const room = { environment: null, exposure: 1 };
 
-{
-  // Wood-coloured ground under the robot, where the photo has no floor
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.3, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#6b4a33' }));
-  const cloud = splatCloud(floor, 20000);
-  cloud.position.y = -0.004;
-  scene.add(cloud);
-}
-
-// Room scan extrapolated from one photo: each pixel is pushed back onto the surface it shows.
-// The camera and the surfaces were measured in the picture: lines along the counter meet at
-// `vanish`, and their slopes from there give the camera height and the sideways distances.
-// Pixels are in the photo's own grid; metres are relative to the photo camera.
-const SCAN = {
-  url: './scans/kitchen.jpg',
-  focal: 1150, vanish: [676, 194], eye: 1.47, counter: 0.92,
-  // Sideways distance to the counter front and to the wall behind it
-  counterFront: 0.83, sideWall: 1.37,
-  // Row of the back cabinets' base; column where the counter run ends towards the camera
-  backBase: 548, counterEnd: 1165,
-  // Island: rows of the worktop's back and front edge, column of its front corner
-  island: { back: 343, edge: 405, corner: 505 },
-  // Where the app's robot stands: depth and sideways offset from the photo camera
-  // (in the aisle, clear of the island, with room for the task props before the counter)
-  robot: [3.3, -0.1],
-};
-const [BACK, FLOOR, COUNTER_FRONT, COUNTER_TOP, SIDE_WALL, COUNTER_END, ISLAND_TOP, ISLAND_FRONT, ISLAND_SIDE] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-SCAN.islandDepth = (SCAN.focal * (SCAN.eye - SCAN.counter)) / (SCAN.island.edge - SCAN.vanish[1]);
-SCAN.islandSide = ((SCAN.island.corner - SCAN.vanish[0]) * SCAN.islandDepth) / SCAN.focal;
-
-// Which surface a pixel shows. Edges that run along the room all pass through the vanishing
-// point, so a pixel's slope from there tells floor, counter front, worktop and wall apart.
-function scanSurface(x, y) {
-  const { vanish: [cx, cy], eye, counter, counterFront, sideWall, backBase, counterEnd, island } = SCAN;
-  const dx = x - cx;
-  const dy = y - cy;
-  if (x <= island.corner) {
-    if (y >= island.edge) return ISLAND_FRONT;
-    if (y >= island.back) return ISLAND_TOP;
-    return BACK;
-  }
-  if (dx < 0) {
-    // Right end of the island: worktop above its edge line, side face down to the floor
-    const edge = cy + (dx * (island.edge - cy)) / (island.corner - cx);
-    if (y >= island.back && y <= edge) return ISLAND_TOP;
-    if (edge >= island.back && y > edge && y <= cy + (eye * dx) / SCAN.islandSide) return ISLAND_SIDE;
-  } else if (dx > 0) {
-    const slope = dy / dx;
-    const rise = eye - counter;
-    if (x > counterEnd && y > cy + (rise * (counterEnd - cx)) / counterFront) return COUNTER_END;
-    // Columns where the counter and the side wall meet the back of the room
-    const corner = cx + (counterFront * (backBase - cy)) / eye;
-    const wallCorner = cx + (sideWall * (backBase - cy)) / eye;
-    if (x >= corner && slope <= eye / counterFront) {
-      if (slope >= rise / counterFront) return COUNTER_FRONT;
-      if (slope >= rise / sideWall) return COUNTER_TOP;
-    }
-    if (x >= wallCorner && slope < rise / sideWall) return SIDE_WALL;
-  }
-  return y > backBase ? FLOOR : BACK;
-}
-
-// Pixel to a point in the app's frame: the robot at the origin, facing the counter
-function scanPoint(surface, x, y, out) {
-  const { focal, vanish: [cx, cy], eye, counter, counterFront, sideWall, backBase, counterEnd } = SCAN;
-  const dx = x - cx;
-  const dy = y - cy;
-  let depth;
-  switch (surface) {
-    case FLOOR: depth = (focal * eye) / dy; break;
-    case COUNTER_TOP: case ISLAND_TOP: depth = (focal * (eye - counter)) / dy; break;
-    case COUNTER_FRONT: depth = (focal * counterFront) / dx; break;
-    case SIDE_WALL: depth = (focal * sideWall) / dx; break;
-    case COUNTER_END: depth = (focal * counterFront) / (counterEnd - cx); break;
-    case ISLAND_FRONT: depth = SCAN.islandDepth; break;
-    case ISLAND_SIDE: depth = (focal * SCAN.islandSide) / dx; break;
-    default: depth = (focal * eye) / (backBase - cy);
-  }
-  return out.set(depth - SCAN.robot[0], eye - (dy * depth) / focal, (dx * depth) / focal - SCAN.robot[1]);
-}
-
-function buildScan(image) {
-  const { width, height } = image;
-  const c = document.createElement('canvas');
-  c.width = width;
-  c.height = height;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(image, 0, 0);
-  const pixels = g.getImageData(0, 0, width, height).data;
-  // Up to 4 splats per pixel; colours stay in the photo's sRGB bytes to save memory
-  const most = 4 * width * height;
-  const points = new Float32Array(3 * most);
-  const tints = new Uint8Array(3 * most);
-  const sizes = new Float32Array(most);
-  const p = new THREE.Vector3();
-  const q = new THREE.Vector3();
-  let count = 0;
-  for (let y = 0; y < height - 1; y++) {
-    for (let x = 0; x < width - 1; x++) {
-      const surface = scanSurface(x + 0.5, y + 0.5);
-      scanPoint(surface, x + 0.5, y + 0.5, p);
-      const across = Math.min(scanPoint(surface, x + 1.5, y + 0.5, q).distanceTo(p), 0.1);
-      const down = Math.min(scanPoint(surface, x + 0.5, y + 1.5, q).distanceTo(p), 0.1);
-      // A pixel on a surface seen at a flat angle covers a long strip: fill it with a row of
-      // smaller splats, blended towards the next pixel, instead of one big blurry one
-      const wide = across >= down;
-      const n = clamp(Math.round(wide ? across / down : down / across), 1, 4);
-      // The dithered edge only fills about half of a splat, so they overlap to close the gaps
-      const size = 2.4 * Math.max(Math.min(across, down), Math.max(across, down) / n);
-      const at = 4 * (y * width + x);
-      const next = at + 4 * (wide ? 1 : width);
-      for (let i = 0; i < n; i++) {
-        const k = i / n;
-        scanPoint(surface, x + 0.5 + (wide ? k : 0), y + 0.5 + (wide ? 0 : k), q).toArray(points, 3 * count);
-        for (let c = 0; c < 3; c++) tints[3 * count + c] = lerp(pixels[at + c], pixels[next + c], k);
-        sizes[count++] = size;
+async function loadRoom() {
+  const manifest = await (await fetch(`${KITCHEN}kitchen.json`)).json();
+  const textures = new THREE.TextureLoader();
+  const [gltf, panorama, ...maps] = await Promise.all([
+    new GLTFLoader().loadAsync(`${KITCHEN}kitchen.glb`),
+    new RGBELoader().loadAsync(KITCHEN + manifest.env),
+    ...Object.values(manifest.groups).map(({ file }) => textures.loadAsync(KITCHEN + file)),
+  ]);
+  room.environment = pmrem.fromEquirectangular(panorama).texture;
+  room.exposure = 2 ** manifest.exposure;
+  panorama.dispose();
+  const lightmaps = new Map(Object.entries(manifest.groups).map(([name, { scale }], i) => {
+    const map = maps[i];
+    map.channel = 1;
+    map.flipY = false;
+    return [name, { map, scale }];
+  }));
+  const anisotropy = renderer.capabilities.getMaxAnisotropy();
+  // glTF shares materials between groups, but every group has its own lightmap
+  const copies = new Map();
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.layers.set(ROOM_LAYER);
+    let group = o;
+    while (group && !lightmaps.has(group.name)) group = group.parent;
+    const baked = group && lightmaps.get(group.name);
+    const key = `${group?.name}/${o.material.name}`;
+    if (!copies.has(key)) {
+      const m = o.material.clone();
+      for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = anisotropy;
+      m.envMap = room.environment;
+      if (baked) {
+        m.lightMap = baked.map;
+        m.lightMapIntensity = Math.PI * baked.scale;
+        m.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', BAKED_LIGHT);
+        };
+        m.customProgramCacheKey = () => 'baked-light';
       }
+      // Bright, overexposed daylight, as a camera sees windows from indoors
+      if (m.name === 'window_glass') {
+        copies.set(key, new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(2.4, 2.5, 2.7) }));
+        return void (o.material = copies.get(key));
+      }
+      // The robot's contact shadow is drawn on a plane at floor level
+      if (m.name === 'floor') Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
+      copies.set(key, m);
     }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(points.slice(0, 3 * count), 3));
-  geometry.setAttribute('tint', new THREE.BufferAttribute(tints.slice(0, 3 * count), 3, true));
-  geometry.setAttribute('size', new THREE.BufferAttribute(sizes.slice(0, count), 1));
-  const cloud = new THREE.Points(geometry, scanMaterial);
-  cloud.layers.set(LIVE_LAYER);
-  scene.add(cloud);
-  // Draw it once off-screen now, so the first switch to the robot view does not stall on the upload
-  const warmUp = new THREE.WebGLRenderTarget(1, 1);
-  const layers = camera.layers.mask;
-  cloud.frustumCulled = false;
-  camera.layers.set(LIVE_LAYER);
-  renderer.setRenderTarget(warmUp);
-  renderer.render(scene, camera);
-  renderer.setRenderTarget(null);
-  camera.layers.mask = layers;
-  cloud.frustumCulled = true;
-  warmUp.dispose();
+    o.material = copies.get(key);
+  });
+  scene.add(gltf.scene);
+  if (cameraMode === 'head') showRoom(true);
 }
-
-{
-  const image = new Image();
-  image.onload = () => buildScan(image);
-  image.onerror = () => console.warn(`Room scan not found: ${SCAN.url}`);
-  image.src = SCAN.url;
-}
+loadRoom().catch((error) => console.warn('Kitchen could not be loaded', error));
 
 // ---------- head camera ----------
 
 // 'orbit' around the model, 'head' inside the robot's head, or 'fly' between the two
 let cameraMode = 'orbit';
-// Where the head camera looks, relative to the robot's heading; limited like a neck
+// Where the head camera looks, relative to the robot's heading: all the way round, limited up and down
 const gaze = { yaw: 0, pitch: 0 };
-const GAZE = { side: rad(70), up: rad(25), down: rad(-65) };
-const FOV = { orbit: 36, head: 62 };
+const GAZE = { up: rad(25), down: rad(-65) };
+// The head camera renders wider than it shows; the lens pass bends the edges back in
+const FOV = { orbit: 36, head: 74 };
 let orbitReturn = HOME_VIEW;
 
 function eyePosition() {
@@ -851,7 +708,7 @@ function gazePoint(eye) {
 function aimGaze(duration = 0) {
   const target = player.task?.focus ?? rig.localToWorld(new THREE.Vector3(0, 0.95, 1.3));
   const d = target.clone().sub(eyePosition()).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -rig.rotation.y);
-  const yaw = clamp(Math.atan2(d.x, d.z), -GAZE.side, GAZE.side);
+  const yaw = Math.atan2(d.x, d.z);
   const pitch = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), GAZE.down, GAZE.up);
   const from = { ...gaze };
   animate('gaze', duration, (k) => {
@@ -1205,7 +1062,7 @@ function taughtProps(times) {
 function clearProps() {
   props.traverse((o) => {
     o.geometry?.dispose();
-    if (o.material && !Object.values(MAT).includes(o.material) && o.material !== cardboard && o.material !== splatMaterial) o.material.dispose();
+    if (o.material && !Object.values(MAT).includes(o.material) && o.material !== cardboard) o.material.dispose();
   });
   props.clear();
   variants.forEach((v) => { v.tool.rotation.y = 0; });
@@ -1220,7 +1077,6 @@ function loadTask(def) {
   player.playing = false;
   lastStep = -1;
   task.update = def.props?.(poseAt, props) ?? null;
-  splatify(props);
 
   const points = [];
   for (let t = 0; t <= task.duration; t += 0.04) points.push(poseAt(t).tip);
@@ -1232,7 +1088,6 @@ function loadTask(def) {
   zone.clear();
   zone.add(new THREE.Mesh(new THREE.RingGeometry(task.zone - 0.015, task.zone, 96), zoneMaterial),
     new THREE.Mesh(new THREE.CircleGeometry(task.zone, 96), zoneFill));
-  zone.children.forEach((o) => o.layers.enable(LIVE_LAYER));
 
   scrub.max = task.duration;
   applyState(sample(task, 0));
@@ -1297,7 +1152,7 @@ function say(kind, text, meta) {
 }
 
 function reply(fn) {
-  const typing = say('bot typing', 'Genesis is planning…');
+  const typing = say('bot typing', 'Eno is planning…');
   setTimeout(() => { typing.remove(); fn(); }, 700);
 }
 
@@ -1312,6 +1167,7 @@ function logEvent(text) {
 
 let screenName = 'home';
 let estop = false;
+let loadFailed = false;
 let view = 'model';
 // A requested task that waits for its tool to be mounted
 let pending = null;
@@ -1321,18 +1177,33 @@ function show() {
 }
 
 function updateHint() {
-  stageHint.textContent = view === 'live' ? 'Robot camera · 3D Gaussian splat · drag to look'
+  stageHint.textContent = view === 'live' ? 'Robot camera · live · drag to look around'
     : player.mode === 'teach' ? 'Drag the arm · Drag elsewhere to rotate' : 'Drag to rotate';
 }
 
-// The model and the robot's scan are separate layers; the scan shows the photo's own colours
-function showScan(on) {
-  camera.layers.set(on ? LIVE_LAYER : 0);
+// The head camera sees the room as well as the robot, except the black housing it sits in.
+// Its near limit is short, so the shoulders just below it are not cut away.
+// The room's light is baked, so the studio lamps go out and the robot is lit by the kitchen's
+// own panorama; the tone curve and exposure match the Blender renders, and the lens pass adds
+// the wide-angle look of the robot's camera.
+const LAMPS = [[sun, sun.intensity], [rim, rim.intensity]];
+let housing = [];
+function showRoom(on) {
+  const kitchen = on && room.environment;
+  camera.layers.set(0);
+  if (on) camera.layers.enable(ROOM_LAYER);
+  housing.forEach((o) => { o.visible = !on; });
+  camera.near = on ? 0.02 : 0.1;
+  camera.updateProjectionMatrix();
+  renderer.toneMapping = kitchen ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = kitchen ? room.exposure : 1;
+  scene.environment = kitchen ? room.environment : studio;
+  LAMPS.forEach(([lamp, intensity]) => { lamp.intensity = kitchen ? 0 : intensity; });
   aoPass.enabled = !on;
-  renderer.toneMapping = on ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+  lensPass.enabled = on;
 }
 
-// To the robot view: fly into the head, then swap to the scan. Back: swap, then fly out.
+// To the robot view: fly into the head, then swap to its camera. Back: swap, then fly out.
 let viewChange = 0;
 function setView(next) {
   const changed = next !== view;
@@ -1348,7 +1219,7 @@ function setView(next) {
   const swap = (on, then) => {
     stage.classList.add('blink');
     setTimeout(current(() => {
-      showScan(on);
+      showRoom(on);
       stage.classList.remove('blink');
       then();
     }), DRIFT * 170);
@@ -1404,7 +1275,8 @@ goButtons.forEach((b) => {
 
 // What the robot is doing right now, and how urgent it is
 function activity() {
-  if (!active) return ['Connecting…', 'idle'];
+  if (loadFailed) return ['3D model not loaded', 'alert'];
+  if (!active) return ['Loading 3D model…', 'idle'];
   if (estop) return ['Emergency stop · holding position', 'alert'];
   const { task, mode } = player;
   if (tweens.has('swap')) return [`Changing tool · ${toolName(active.id)}`, 'busy'];
@@ -1461,7 +1333,7 @@ estopButton.addEventListener('click', () => {
   endDrag();
   if (player.mode === 'run') {
     setMode('stopped');
-    say('bot', 'Emergency stop. Genesis holds its position.');
+    say('bot', 'Emergency stop. Eno holds its position.');
   }
   logEvent('Emergency stop pressed');
   show();
@@ -1650,7 +1522,6 @@ saveButton.addEventListener('click', () => {
   saveButton.textContent = `Save (${taught.length})`;
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 16, 12), MAT.mark);
   dot.position.copy(tipWorld());
-  dot.layers.enable(LIVE_LAYER);
   scene.add(dot);
   markers.push(dot);
 });
@@ -1750,7 +1621,7 @@ canvas.addEventListener('pointerdown', (event) => {
 canvas.addEventListener('pointermove', (event) => {
   if (!looking) return;
   const perPixel = rad(camera.fov) / canvas.clientHeight;
-  gaze.yaw = clamp(looking.yaw + (event.clientX - looking.x) * perPixel, -GAZE.side, GAZE.side);
+  gaze.yaw = looking.yaw + (event.clientX - looking.x) * perPixel;
   gaze.pitch = clamp(looking.pitch + (event.clientY - looking.y) * perPixel, GAZE.down, GAZE.up);
 });
 for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { looking = null; });
@@ -1842,18 +1713,25 @@ new GLTFLoader().setDRACOLoader(draco).setRequestHeader({ 'Cache-Control': 'no-c
   });
   active = variants.get(START_ARM);
   rig.add(robot);
-  splatify(robot);
+  housing = [];
+  joints.Head.node.traverse((o) => { if (o.isMesh && o.material.name.startsWith('Screen_Black_Head')) housing.push(o); });
   clearTask();
   setMode('idle');
   syncTools();
   goButtons.forEach((b) => { b.disabled = false; });
   setView(view);
   document.getElementById('status').hidden = true;
-  say('bot', 'Hi, I’m Genesis. Pick a tool and ask me for a task. I always show you a 3D preview before I move.');
+  say('bot', 'Hi, I’m Eno. Pick a tool and ask me for a task. I always show you a 3D preview before I move.');
 }, undefined, (error) => {
   console.error(error);
+  // Also reached when setting up the loaded model fails; the start screen has to say so
+  loadFailed = true;
+  goButtons.forEach((b) => { b.disabled = true; });
+  document.getElementById('loadNote').hidden = false;
+  document.getElementById('status').hidden = false;
   document.getElementById('status').textContent = 'The 3D model could not be loaded. Check that robot.glb is next to this page.';
 });
+document.getElementById('retry').addEventListener('click', () => location.reload());
 
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
@@ -1883,7 +1761,6 @@ renderer.setAnimationLoop((now) => {
     camera.lookAt(gazePoint(camera.position));
   }
   updateActivity();
-  splatMaterial.uniforms.pixelsPerMetre.value = renderer.domElement.height / (2 * Math.tan(rad(camera.fov) / 2));
   composer.render();
 });
 </script>

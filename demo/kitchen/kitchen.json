@@ -1,0 +1,40 @@
+{
+ "encode": "sqrt",
+ "groups": {
+  "LM_floor": {
+   "file": "lm_floor.jpg",
+   "scale": 0.8399099198341372
+  },
+  "LM_shell": {
+   "file": "lm_shell.jpg",
+   "scale": 1.1000703093767168
+  },
+  "LM_run": {
+   "file": "lm_run.jpg",
+   "scale": 1.7970175981521608
+  },
+  "LM_west": {
+   "file": "lm_west.jpg",
+   "scale": 1.361989984595752
+  },
+  "LM_island": {
+   "file": "lm_island.jpg",
+   "scale": 1.9806646072268492
+  },
+  "LM_dining": {
+   "file": "lm_dining.jpg",
+   "scale": 1.6000548304974995
+  },
+  "LM_props": {
+   "file": "lm_props.jpg",
+   "scale": 2.8860165744423787
+  }
+ },
+ "env": "env.hdr",
+ "sun": [
+  -0.3868822455406189,
+  -0.889829158782959,
+  -0.24192190170288086
+ ],
+ "exposure": 0.6
+}
