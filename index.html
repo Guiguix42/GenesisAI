@@ -274,7 +274,7 @@
 (() => {
   const frames = [...document.querySelectorAll('iframe[data-src]')];
   const doc = (f) => { try { return f.contentDocument; } catch { return null; } };
-  const started = (f) => (doc(f)?.querySelectorAll('#colors button, #chips button').length ?? 0) > 0;
+  const started = (f) => (doc(f)?.querySelectorAll('#colors button, #chips button, #tools button').length ?? 0) > 0;
   const loaded = (f) => doc(f)?.getElementById('status')?.hidden === true;
 
   function load(i, attempt = 1) {

@@ -48,13 +48,103 @@
   }
   .statusbar { display: flex; justify-content: space-between; padding: 16px 30px 8px; font-size: 15px; font-weight: 600; }
   .island { position: absolute; top: 11px; left: 50%; width: 118px; height: 34px; margin-left: -59px; border-radius: 20px; background: #111111; }
-  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 20px 10px; }
-  .appbar h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
-  .online { font-size: 14px; color: #555555; }
-  .online::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--green); }
+  .appbar { display: flex; align-items: center; gap: 10px; padding: 6px 16px 10px; }
+  .home { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #ffffff; }
+  .home svg, .choice svg, .tool svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .home svg { width: 18px; height: 18px; }
+  .who { flex: 1; min-width: 0; }
+  .who h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .activity { display: flex; gap: 6px; margin: 2px 0 0; font-size: 12px; line-height: 1.25; color: #555555; }
+  .activity::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 3px; border-radius: 50%; background: var(--muted); }
+  .activity[data-tone="ok"]::before { background: var(--green); }
+  .activity[data-tone="busy"]::before { background: var(--blue); }
+  .activity[data-tone="alert"]::before { background: var(--red); }
+  /* Emergency stop: always in reach */
+  .estop {
+    flex: none; display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 16px;
+    border: 0; border-radius: 999px; font-size: 14px; font-weight: 700; letter-spacing: 0.06em;
+    color: #ffffff; background: var(--red);
+    box-shadow: 0 0 0 4px rgba(227, 38, 47, 0.18), 0 0 18px 2px rgba(227, 38, 47, 0.55);
+    animation: stop-glow 1.2s ease-in-out infinite alternate;
+  }
+  .estop::before { content: ""; width: 11px; height: 11px; border-radius: 2px; background: currentColor; }
+  .estop:focus-visible { outline-color: var(--red); }
+  .estop[aria-pressed="true"] { background: #8f161c; box-shadow: none; animation: none; }
+  @keyframes stop-glow {
+    to { box-shadow: 0 0 0 6px rgba(227, 38, 47, 0.22), 0 0 26px 6px rgba(227, 38, 47, 0.7); }
+  }
+  @media (prefers-reduced-motion: reduce) { .estop { animation: none; } }
 
-  .stage { position: relative; flex: none; height: 36%; margin: 0 12px; overflow: hidden; border-radius: 20px; background: #ececea; }
-  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  /* One of these shows at a time, set by data-show on .screen */
+  .start, .tools, .panel, .tabs, .halt { display: none; }
+  .screen[data-show="home"] .start, .screen[data-show="halt"] .halt,
+  .screen[data-show="monitor"] .panel.monitor, .screen[data-show="remote"] .panel.remote,
+  .screen[data-show="train"] .panel.train,
+  .screen:is([data-show="remote"], [data-show="train"]) .tools { display: flex; }
+  .screen:is([data-show="monitor"], [data-show="remote"], [data-show="train"]) .tabs { display: grid; }
+  .screen[data-show="home"] :is(.stage, .home) { display: none; }
+
+  /* Screen change: the old content fades up and out, the new one rises in, slightly staggered */
+  .start, .stage, .tools, .panel, .tabs, .halt { animation: enter 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .tools { animation-delay: 0.05s; }
+  .panel { animation-delay: 0.1s; }
+  .tabs { animation-delay: 0.15s; }
+  .choice { animation: enter 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .choice:nth-of-type(2) { animation-delay: 0.06s; }
+  .choice:nth-of-type(3) { animation-delay: 0.12s; }
+  .start, .stage, .tools, .panel, .tabs { transition: opacity 0.18s ease-in, transform 0.18s ease-in; }
+  .screen.leaving :is(.start, .tools, .panel, .tabs), .screen.leaving.all .stage { opacity: 0; transform: translateY(-12px); }
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(16px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .start, .stage, .tools, .panel, .tabs, .halt, .choice { animation: none; transition: none; }
+  }
+
+  .start { flex: 1; min-height: 0; flex-direction: column; justify-content: safe center; gap: 10px; padding: 8px 16px 64px; overflow-y: auto; }
+  .start-lead { margin: 4px 4px 6px; font-size: 26px; letter-spacing: -0.04em; line-height: 1.1; }
+  .choice { display: flex; align-items: center; gap: 14px; padding: 16px; border: 0; border-radius: 20px; text-align: left; background: #ffffff; }
+  .choice svg { flex: none; width: 28px; height: 28px; }
+  .choice strong { display: block; font-size: 17px; font-weight: 600; }
+  .choice small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.3; color: #666666; }
+
+  .stage { position: relative; flex: none; height: 34%; margin: 0 12px; overflow: hidden; border-radius: 20px; background: #ececea; }
+  .views { position: absolute; top: 8px; right: 8px; display: flex; padding: 2px; border-radius: 9px; background: rgba(255, 255, 255, 0.85); }
+  .views button { padding: 7px 9px; border: 0; border-radius: 7px; font: 600 10px/1 var(--mono); letter-spacing: 0.04em; background: transparent; }
+  .views button[aria-pressed="true"] { color: #ffffff; background: var(--dark); }
+
+  .tools { flex: none; gap: 6px; padding: 8px 12px 0; }
+  .tool { flex: 1; display: grid; place-items: center; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #ffffff; }
+  .tool svg { width: 24px; height: 24px; }
+  .tool[aria-pressed="true"] { color: #ffffff; border-color: var(--dark); background: var(--dark); }
+  /* The tool a requested task is waiting for */
+  .tool.wanted { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(47, 111, 222, 0.3); }
+
+  .panel { flex: 1; min-height: 0; flex-direction: column; }
+  .panel.monitor { gap: 8px; padding: 8px 12px; overflow-y: auto; }
+  .now { padding: 12px; border-radius: 14px; background: #ffffff; }
+  .now p { margin: 0; font-size: 15px; line-height: 1.3; }
+  .bar { height: 4px; margin-top: 10px; overflow: hidden; border-radius: 2px; background: var(--line); }
+  .bar i { display: block; height: 100%; background: var(--blue); transform: scaleX(0); transform-origin: left; }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+  .checks div { padding: 10px 12px; border-radius: 14px; background: #ffffff; }
+  .checks dt { font: 500 10px/1.3 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .checks dd { margin: 4px 0 0; font-size: 15px; font-weight: 600; }
+  .log { margin: 0; padding: 0 4px; list-style: none; font: 500 11px/1.7 var(--mono); color: #555555; }
+  .panel.train { justify-content: space-between; }
+  .teach-note { margin: 14px 16px; font-size: 15px; line-height: 1.35; }
+
+  .halt { flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px 28px 32px; text-align: center; }
+  .halt h3 { margin: 0; font-size: 22px; letter-spacing: -0.03em; color: var(--red); }
+  .halt p { margin: 0; font-size: 15px; line-height: 1.35; }
+  .halt .pill { margin-top: 8px; padding: 0 28px; }
+
+  .tabs { flex: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 6px 12px 22px; }
+  .tab { height: 44px; padding: 0; border: 0; border-radius: 14px; font-size: 13px; font-weight: 600; color: #666666; background: transparent; }
+  .tab[aria-current="page"] { color: var(--ink); background: #ffffff; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; transition: opacity 0.16s; }
+  /* Short dip while the picture swaps between the model and the robot's scan */
+  .stage.blink canvas { opacity: 0; }
   .badge {
     position: absolute; top: 10px; left: 10px; padding: 5px 8px; border-radius: 6px;
     font: 600 10px/1 var(--mono); letter-spacing: 0.08em; color: #ffffff; background: var(--blue);
@@ -84,30 +174,18 @@
   .msg.typing { color: var(--muted); }
   .meta { display: block; margin-top: 6px; font: 500 11px/1.4 var(--mono); color: var(--muted); }
 
-  .chips { flex: none; display: flex; gap: 8px; padding: 0 12px 8px; overflow-x: auto; scrollbar-width: none; }
+  .chips { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 8px; overflow-x: auto; scrollbar-width: none; }
+  .chip-note { margin: 0; font-size: 13px; color: #666666; }
   .chip { flex: none; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; background: #ffffff; }
   .ask { flex: none; display: flex; gap: 8px; padding: 0 12px 8px; }
   .ask input { flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 15px; background: #ffffff; }
   .send { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; color: #ffffff; background: var(--dark); }
   .send svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-  .actions { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; padding: 4px 16px 28px; }
-  .actions[hidden] { display: none; }
+  .actions { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; padding: 4px 16px 10px; }
   .pill { height: 46px; padding: 0 10px; border: 2px solid var(--dark); border-radius: 999px; font-size: 16px; font-weight: 600; background: #ffffff; }
   .pill.primary { color: #ffffff; background: var(--dark); }
-  /* Emergency stop while a task runs */
-  .pill.stop {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    border-color: var(--red); background: var(--red);
-    box-shadow: 0 0 0 4px rgba(227, 38, 47, 0.18), 0 0 18px 2px rgba(227, 38, 47, 0.55);
-    animation: stop-glow 1.2s ease-in-out infinite alternate;
-  }
-  .pill.stop::before { content: ""; width: 12px; height: 12px; border-radius: 2px; background: currentColor; }
-  .pill.stop:focus-visible { outline-color: var(--red); }
-  @keyframes stop-glow {
-    to { box-shadow: 0 0 0 6px rgba(227, 38, 47, 0.22), 0 0 26px 6px rgba(227, 38, 47, 0.7); }
-  }
-  @media (prefers-reduced-motion: reduce) { .pill.stop { animation: none; } }
+  .timeline .pill { flex: none; height: 36px; padding: 0 16px; font-size: 14px; }
   .home-bar { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #111111; }
 
   @media (max-width: 900px) {
@@ -131,40 +209,70 @@
     <div class="rule" aria-hidden="true"></div>
     <header>
       <h1>Genesis companion app</h1>
-      <p class="lead">Ask or teach your robot. Every action is shown as a 3D preview before it runs, so you know exactly what will happen.</p>
+      <p class="lead">Stay in touch with your robot, at home or away. See what it sees, always know what it is doing, and stop it at any time.</p>
     </header>
     <div class="rule" aria-hidden="true"></div>
     <ol class="points">
-      <li><span class="num">01</span>Ask by text, or tap a suggestion</li>
-      <li><span class="num">02</span>Watch the 3D preview: steps, tool path and safety zone</li>
-      <li><span class="num">03</span>Run it, or teach a new task by dragging the arm</li>
+      <li><span class="num">01</span>Choose: check status, remote control or train</li>
+      <li><span class="num">02</span>Pick the right tool, then preview every task in 3D before it runs</li>
+      <li><span class="num">03</span>Robot view shows the live 3D scan; Stop halts everything</li>
     </ol>
     <a class="back" href="./index.html">‹ Back to the configurator</a>
     <div class="rule" aria-hidden="true"></div>
   </section>
 
   <div class="phone">
-    <div class="screen">
+    <div class="screen" id="screen" data-show="home">
       <div class="island" aria-hidden="true"></div>
       <div class="statusbar" aria-hidden="true"><span>9:41</span><span>5G</span></div>
       <header class="appbar">
-        <h2>Genesis</h2>
-        <span class="online">online</span>
+        <button class="home" type="button" data-go="home" aria-label="Start screen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></svg>
+        </button>
+        <div class="who">
+          <h2>Genesis</h2>
+          <p class="activity" id="activity" role="status">Connecting…</p>
+        </div>
+        <button class="estop" id="estop" type="button" aria-pressed="false" aria-label="Emergency stop">STOP</button>
       </header>
+
+      <section class="start" aria-label="Choose a mode">
+        <p class="start-lead">What would you like to do?</p>
+        <button class="choice" type="button" data-go="monitor">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span><strong>Check status</strong><small>See what Genesis sees and check that all is OK</small></span>
+        </button>
+        <button class="choice" type="button" data-go="remote">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M12 9v7M5 20v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2z"/></svg>
+          <span><strong>Remote control</strong><small>Pick a tool, ask for a task, preview it and run it</small></span>
+        </button>
+        <button class="choice" type="button" data-go="train">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="19" cy="14" r="2"/><path d="M6.2 16.3l4.6-6.6M13.6 9.4l3.8 3.4"/></svg>
+          <span><strong>Train</strong><small>Teach a new task by guiding the arm</small></span>
+        </button>
+      </section>
 
       <section class="stage" id="stage" aria-label="3D preview of the robot">
         <canvas id="canvas"></canvas>
         <span class="badge" id="badge" hidden></span>
+        <div class="views" role="group" aria-label="View">
+          <button type="button" data-view="model" aria-pressed="true">3D model</button>
+          <button type="button" data-view="live" aria-pressed="false">Robot view</button>
+        </div>
         <p class="stage-hint" id="stageHint">Drag to rotate</p>
         <div class="status" id="status" role="status">Loading 3D model…</div>
       </section>
 
+      <div class="tools" id="tools" role="group" aria-label="Tool"></div>
+
+      <div class="panel remote">
       <div class="timeline" id="timeline" hidden>
         <button class="play" id="play" type="button" aria-label="Play preview"></button>
         <div class="track">
           <span class="step" id="step"></span>
           <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Preview position">
         </div>
+        <button class="pill primary" id="run" type="button" disabled>Run</button>
       </div>
 
       <div class="chat" id="chat" role="log" aria-live="polite"></div>
@@ -176,15 +284,44 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
         </button>
       </form>
-      <div class="actions" id="actions">
-        <button class="pill" id="teach" type="button">Teach</button>
-        <button class="pill primary" id="run" type="button" disabled>Run</button>
       </div>
-      <div class="actions" id="teachBar" hidden>
-        <button class="pill" id="cancelTeach" type="button">Cancel</button>
-        <button class="pill" id="saveStep" type="button">Save step</button>
-        <button class="pill primary" id="finishTeach" type="button">Finish</button>
+
+      <div class="panel train">
+        <p class="teach-note">Pick the tool, drag the arm to a position and tap Save step. Repeat, then tap Finish to see the preview.</p>
+        <div class="actions">
+          <button class="pill" id="clearSteps" type="button">Clear</button>
+          <button class="pill" id="saveStep" type="button">Save step</button>
+          <button class="pill primary" id="finishTeach" type="button">Finish</button>
+        </div>
       </div>
+
+      <div class="panel monitor">
+        <div class="now">
+          <p id="nowText"></p>
+          <div class="bar"><i id="nowBar"></i></div>
+        </div>
+        <dl class="checks">
+          <div><dt>Connection</dt><dd>Strong</dd></div>
+          <div><dt>Battery</dt><dd>82 %</dd></div>
+          <div><dt>Motors and joints</dt><dd>OK</dd></div>
+          <div><dt>Tool</dt><dd id="checkTool">–</dd></div>
+          <div><dt>Safety zone</dt><dd id="checkZone">Clear</dd></div>
+          <div><dt>Camera</dt><dd>Live</dd></div>
+        </dl>
+        <ul class="log" id="log" aria-label="Recent activity"></ul>
+      </div>
+
+      <section class="halt" aria-live="assertive">
+        <h3>Emergency stop active</h3>
+        <p>Genesis has stopped and holds its position. Check the area around the robot before you release the stop.</p>
+        <button class="pill primary" id="release" type="button">Release stop</button>
+      </section>
+
+      <nav class="tabs" aria-label="Mode">
+        <button class="tab" type="button" data-go="monitor">Status</button>
+        <button class="tab" type="button" data-go="remote">Control</button>
+        <button class="tab" type="button" data-go="train">Train</button>
+      </nav>
       <div class="home-bar" aria-hidden="true"></div>
     </div>
   </div>
@@ -209,8 +346,16 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { COLORS, LOGO_DECALS } from './colors.js';
+import { ARMS, COLORS, LOGO_DECALS } from './config.js';
 
+// Colour, livery and starting tool come from the configurator
+const QUERY = new URLSearchParams(location.search);
+let storedColor = null;
+try { storedColor = localStorage.getItem('genesis-robot-color'); } catch {}
+// ?color= comes from the configurator's link; otherwise the last colour picked there
+let CONFIG = COLORS.find((c) => c.name === QUERY.get('color'))
+  ?? COLORS.find((c) => c.name === storedColor) ?? COLORS[0];
+const START_ARM = (ARMS.find((a) => a.id === QUERY.get('arm')) ?? ARMS[0]).id;
 const { degToRad: rad, radToDeg: deg, lerp, clamp } = THREE.MathUtils;
 
 const ARM_IDS = ['Arm_Hand', 'Arm_Drilling', 'Arm_Wall_Smoothing', 'Arm_Painting',
@@ -222,6 +367,7 @@ const TIP = { Arm_Hand: 0.1, Arm_Drilling: 0.275, Arm_Wall_Smoothing: 0.18, Arm_
 const FOLD = { Leg_Lower: -47, Torso_Lower: 94, Head: -47 };
 const FIELDS = ['x', 'z', 'yaw', 'c', 'wy', 'wz', 'w'];
 const MIN_SCALE = 0.001;
+const LIVE_LAYER = 1;
 const HOME_VIEW = [[-2.3, 1.5, 2.9], [0, 0.8, 0.1]];
 const WALL_VIEW = [[-2.4, 1.7, -1.9], [-0.1, 0.95, 0.4]];
 
@@ -402,6 +548,7 @@ scene.add(zone);
 const path = new THREE.Line(new THREE.BufferGeometry(),
   new THREE.LineDashedMaterial({ color: '#2f6fde', dashSize: 0.025, gapSize: 0.018, toneMapped: false }));
 path.visible = false;
+path.layers.enable(LIVE_LAYER);
 scene.add(path);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
@@ -416,12 +563,324 @@ composer.addPass(new OutputPass());
 
 new ResizeObserver(() => {
   const { clientWidth: w, clientHeight: h } = stage;
+  // The stage is hidden on the start screen
+  if (!w || !h) return;
   renderer.setSize(w, h, false);
   composer.setPixelRatio(renderer.getPixelRatio());
   composer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }).observe(stage);
+
+// ---------- robot view ----------
+
+// Stand-in for the robot's Gaussian-splat scan: every surface is redrawn as soft point splats.
+// Splats live on their own layer, so the camera shows either the model or the scan.
+const SPLATS_PER_M2 = 14000;
+const SPLAT_LIGHT = new THREE.Vector3(-0.3, 0.5, -0.8).normalize();
+// Camera position in the head's frame, just in front of its face
+const EYE = [0, 0.36, 0.09];
+const splatMaterial = new THREE.ShaderMaterial({
+  uniforms: { pixelsPerMetre: { value: 1 } },
+  vertexShader: `
+    attribute float size;
+    attribute vec3 tint;
+    uniform float pixelsPerMetre;
+    varying vec3 vTint;
+    void main() {
+      #ifdef SRGB_TINT
+        vTint = pow(tint, vec3(2.2));
+      #else
+        vTint = tint;
+      #endif
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = size * length(modelMatrix[0].xyz) * pixelsPerMetre / -mv.z;
+    }`,
+  // Gaussian falloff as dithered coverage: soft edges without sorting the splats
+  fragmentShader: `
+    varying vec3 vTint;
+    void main() {
+      vec2 p = gl_PointCoord * 2.0 - 1.0;
+      float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      if (exp(-2.2 * dot(p, p)) < noise) discard;
+      gl_FragColor = vec4(vTint, 1.0);
+    }`,
+});
+// Same splats, with colours given as sRGB bytes straight from a photo
+const scanMaterial = splatMaterial.clone();
+scanMaterial.defines = { SRGB_TINT: '' };
+scanMaterial.uniforms = splatMaterial.uniforms;
+
+function splatCloud(mesh, max = 30000) {
+  const position = mesh.geometry.attributes.position;
+  const index = mesh.geometry.index;
+  const triangles = (index ? index.count : position.count) / 3;
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const corners = (t) => {
+    [a, b, c].forEach((v, i) => v.fromBufferAttribute(position, index ? index.getX(3 * t + i) : 3 * t + i));
+    b.sub(a);
+    c.sub(a);
+  };
+  const cumulative = new Float32Array(triangles);
+  let area = 0;
+  for (let t = 0; t < triangles; t++) {
+    corners(t);
+    area += new THREE.Vector3().crossVectors(b, c).length() / 2;
+    cumulative[t] = area;
+  }
+  const count = Math.round(clamp(area * SPLATS_PER_M2, 24, max));
+  const spacing = Math.sqrt(area / count);
+  const toWorld = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+  const normal = new THREE.Vector3();
+  const points = new Float32Array(count * 3);
+  const tints = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const r = Math.random() * area;
+    let lo = 0;
+    let hi = triangles - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cumulative[mid] < r) lo = mid + 1; else hi = mid;
+    }
+    corners(lo);
+    let u = Math.random();
+    let v = Math.random();
+    if (u + v > 1) {
+      u = 1 - u;
+      v = 1 - v;
+    }
+    normal.crossVectors(b, c).applyMatrix3(toWorld).normalize();
+    a.addScaledVector(b, u).addScaledVector(c, v).toArray(points, 3 * i);
+    const light = 0.6 + 0.3 * Math.max(0, normal.dot(SPLAT_LIGHT)) + 0.1 * normal.y + 0.1 * (Math.random() - 0.5);
+    mesh.material.color.toArray(tints, 3 * i);
+    for (let k = 0; k < 3; k++) tints[3 * i + k] *= light;
+    sizes[i] = spacing * (2.8 + 1.8 * Math.random());
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));
+  geometry.setAttribute('tint', new THREE.BufferAttribute(tints, 3));
+  geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+  const cloud = new THREE.Points(geometry, splatMaterial);
+  cloud.layers.set(LIVE_LAYER);
+  return cloud;
+}
+
+// Each cloud is a child of its mesh, so it follows the joints and hides with the mesh
+function splatify(root) {
+  root.updateMatrixWorld(true);
+  const meshes = [];
+  root.traverse((o) => { if (o.isMesh && !o.material.transparent && !o.userData.splats) meshes.push(o); });
+  for (const m of meshes) {
+    m.userData.splats = true;
+    m.add(splatCloud(m));
+  }
+}
+
+{
+  // Wood-coloured ground under the robot, where the photo has no floor
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.3, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#6b4a33' }));
+  const cloud = splatCloud(floor, 20000);
+  cloud.position.y = -0.004;
+  scene.add(cloud);
+}
+
+// Room scan extrapolated from one photo: each pixel is pushed back onto the surface it shows.
+// The camera and the surfaces were measured in the picture: lines along the counter meet at
+// `vanish`, and their slopes from there give the camera height and the sideways distances.
+// Pixels are in the photo's own grid; metres are relative to the photo camera.
+const SCAN = {
+  url: './scans/kitchen.jpg',
+  focal: 1150, vanish: [676, 194], eye: 1.47, counter: 0.92,
+  // Sideways distance to the counter front and to the wall behind it
+  counterFront: 0.83, sideWall: 1.37,
+  // Row of the back cabinets' base; column where the counter run ends towards the camera
+  backBase: 548, counterEnd: 1165,
+  // Island: rows of the worktop's back and front edge, column of its front corner
+  island: { back: 343, edge: 405, corner: 505 },
+  // Where the app's robot stands: depth and sideways offset from the photo camera
+  // (in the aisle, clear of the island, with room for the task props before the counter)
+  robot: [3.3, -0.1],
+};
+const [BACK, FLOOR, COUNTER_FRONT, COUNTER_TOP, SIDE_WALL, COUNTER_END, ISLAND_TOP, ISLAND_FRONT, ISLAND_SIDE] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+SCAN.islandDepth = (SCAN.focal * (SCAN.eye - SCAN.counter)) / (SCAN.island.edge - SCAN.vanish[1]);
+SCAN.islandSide = ((SCAN.island.corner - SCAN.vanish[0]) * SCAN.islandDepth) / SCAN.focal;
+
+// Which surface a pixel shows. Edges that run along the room all pass through the vanishing
+// point, so a pixel's slope from there tells floor, counter front, worktop and wall apart.
+function scanSurface(x, y) {
+  const { vanish: [cx, cy], eye, counter, counterFront, sideWall, backBase, counterEnd, island } = SCAN;
+  const dx = x - cx;
+  const dy = y - cy;
+  if (x <= island.corner) {
+    if (y >= island.edge) return ISLAND_FRONT;
+    if (y >= island.back) return ISLAND_TOP;
+    return BACK;
+  }
+  if (dx < 0) {
+    // Right end of the island: worktop above its edge line, side face down to the floor
+    const edge = cy + (dx * (island.edge - cy)) / (island.corner - cx);
+    if (y >= island.back && y <= edge) return ISLAND_TOP;
+    if (edge >= island.back && y > edge && y <= cy + (eye * dx) / SCAN.islandSide) return ISLAND_SIDE;
+  } else if (dx > 0) {
+    const slope = dy / dx;
+    const rise = eye - counter;
+    if (x > counterEnd && y > cy + (rise * (counterEnd - cx)) / counterFront) return COUNTER_END;
+    // Columns where the counter and the side wall meet the back of the room
+    const corner = cx + (counterFront * (backBase - cy)) / eye;
+    const wallCorner = cx + (sideWall * (backBase - cy)) / eye;
+    if (x >= corner && slope <= eye / counterFront) {
+      if (slope >= rise / counterFront) return COUNTER_FRONT;
+      if (slope >= rise / sideWall) return COUNTER_TOP;
+    }
+    if (x >= wallCorner && slope < rise / sideWall) return SIDE_WALL;
+  }
+  return y > backBase ? FLOOR : BACK;
+}
+
+// Pixel to a point in the app's frame: the robot at the origin, facing the counter
+function scanPoint(surface, x, y, out) {
+  const { focal, vanish: [cx, cy], eye, counter, counterFront, sideWall, backBase, counterEnd } = SCAN;
+  const dx = x - cx;
+  const dy = y - cy;
+  let depth;
+  switch (surface) {
+    case FLOOR: depth = (focal * eye) / dy; break;
+    case COUNTER_TOP: case ISLAND_TOP: depth = (focal * (eye - counter)) / dy; break;
+    case COUNTER_FRONT: depth = (focal * counterFront) / dx; break;
+    case SIDE_WALL: depth = (focal * sideWall) / dx; break;
+    case COUNTER_END: depth = (focal * counterFront) / (counterEnd - cx); break;
+    case ISLAND_FRONT: depth = SCAN.islandDepth; break;
+    case ISLAND_SIDE: depth = (focal * SCAN.islandSide) / dx; break;
+    default: depth = (focal * eye) / (backBase - cy);
+  }
+  return out.set(depth - SCAN.robot[0], eye - (dy * depth) / focal, (dx * depth) / focal - SCAN.robot[1]);
+}
+
+function buildScan(image) {
+  const { width, height } = image;
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(image, 0, 0);
+  const pixels = g.getImageData(0, 0, width, height).data;
+  // Up to 4 splats per pixel; colours stay in the photo's sRGB bytes to save memory
+  const most = 4 * width * height;
+  const points = new Float32Array(3 * most);
+  const tints = new Uint8Array(3 * most);
+  const sizes = new Float32Array(most);
+  const p = new THREE.Vector3();
+  const q = new THREE.Vector3();
+  let count = 0;
+  for (let y = 0; y < height - 1; y++) {
+    for (let x = 0; x < width - 1; x++) {
+      const surface = scanSurface(x + 0.5, y + 0.5);
+      scanPoint(surface, x + 0.5, y + 0.5, p);
+      const across = Math.min(scanPoint(surface, x + 1.5, y + 0.5, q).distanceTo(p), 0.1);
+      const down = Math.min(scanPoint(surface, x + 0.5, y + 1.5, q).distanceTo(p), 0.1);
+      // A pixel on a surface seen at a flat angle covers a long strip: fill it with a row of
+      // smaller splats, blended towards the next pixel, instead of one big blurry one
+      const wide = across >= down;
+      const n = clamp(Math.round(wide ? across / down : down / across), 1, 4);
+      // The dithered edge only fills about half of a splat, so they overlap to close the gaps
+      const size = 2.4 * Math.max(Math.min(across, down), Math.max(across, down) / n);
+      const at = 4 * (y * width + x);
+      const next = at + 4 * (wide ? 1 : width);
+      for (let i = 0; i < n; i++) {
+        const k = i / n;
+        scanPoint(surface, x + 0.5 + (wide ? k : 0), y + 0.5 + (wide ? 0 : k), q).toArray(points, 3 * count);
+        for (let c = 0; c < 3; c++) tints[3 * count + c] = lerp(pixels[at + c], pixels[next + c], k);
+        sizes[count++] = size;
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(points.slice(0, 3 * count), 3));
+  geometry.setAttribute('tint', new THREE.BufferAttribute(tints.slice(0, 3 * count), 3, true));
+  geometry.setAttribute('size', new THREE.BufferAttribute(sizes.slice(0, count), 1));
+  const cloud = new THREE.Points(geometry, scanMaterial);
+  cloud.layers.set(LIVE_LAYER);
+  scene.add(cloud);
+  // Draw it once off-screen now, so the first switch to the robot view does not stall on the upload
+  const warmUp = new THREE.WebGLRenderTarget(1, 1);
+  const layers = camera.layers.mask;
+  cloud.frustumCulled = false;
+  camera.layers.set(LIVE_LAYER);
+  renderer.setRenderTarget(warmUp);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  camera.layers.mask = layers;
+  cloud.frustumCulled = true;
+  warmUp.dispose();
+}
+
+{
+  const image = new Image();
+  image.onload = () => buildScan(image);
+  image.onerror = () => console.warn(`Room scan not found: ${SCAN.url}`);
+  image.src = SCAN.url;
+}
+
+// ---------- head camera ----------
+
+// 'orbit' around the model, 'head' inside the robot's head, or 'fly' between the two
+let cameraMode = 'orbit';
+// Where the head camera looks, relative to the robot's heading; limited like a neck
+const gaze = { yaw: 0, pitch: 0 };
+const GAZE = { side: rad(70), up: rad(25), down: rad(-65) };
+const FOV = { orbit: 36, head: 62 };
+let orbitReturn = HOME_VIEW;
+
+function eyePosition() {
+  const head = joints.Head.node;
+  head.updateWorldMatrix(true, false);
+  return head.localToWorld(new THREE.Vector3(...EYE));
+}
+
+function gazePoint(eye) {
+  const { yaw, pitch } = gaze;
+  return new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
+    .applyAxisAngle(THREE.Object3D.DEFAULT_UP, rig.rotation.y).add(eye);
+}
+
+// Turns the gaze to the work area of the task, or to the counter ahead
+function aimGaze(duration = 0) {
+  const target = player.task?.focus ?? rig.localToWorld(new THREE.Vector3(0, 0.95, 1.3));
+  const d = target.clone().sub(eyePosition()).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -rig.rotation.y);
+  const yaw = clamp(Math.atan2(d.x, d.z), -GAZE.side, GAZE.side);
+  const pitch = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), GAZE.down, GAZE.up);
+  const from = { ...gaze };
+  animate('gaze', duration, (k) => {
+    gaze.yaw = lerp(from.yaw, yaw, k);
+    gaze.pitch = lerp(from.pitch, pitch, k);
+  });
+}
+
+// Flies from the current pose into the head, or back out to the orbit pose
+function fly(toHead, duration, done) {
+  const p0 = camera.position.clone();
+  const reach = toHead ? p0.distanceTo(controls.target) : 1;
+  const look0 = camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(reach).add(p0);
+  const fov0 = camera.fov;
+  const p1 = new THREE.Vector3();
+  const look1 = new THREE.Vector3();
+  animate('camera', duration, (k) => {
+    if (toHead) {
+      look1.copy(gazePoint(p1.copy(eyePosition())));
+    } else {
+      p1.fromArray(orbitReturn[0]);
+      look1.fromArray(orbitReturn[1]);
+    }
+    camera.position.lerpVectors(p0, p1, k);
+    camera.lookAt(look1.lerp(look0, 1 - k));
+    camera.fov = lerp(fov0, toHead ? FOV.head : FOV.orbit, k);
+    camera.updateProjectionMatrix();
+  }, easeInOut, done);
+}
 
 // ---------- tweens ----------
 
@@ -746,7 +1205,7 @@ function taughtProps(times) {
 function clearProps() {
   props.traverse((o) => {
     o.geometry?.dispose();
-    if (o.material && !Object.values(MAT).includes(o.material) && o.material !== cardboard) o.material.dispose();
+    if (o.material && !Object.values(MAT).includes(o.material) && o.material !== cardboard && o.material !== splatMaterial) o.material.dispose();
   });
   props.clear();
   variants.forEach((v) => { v.tool.rotation.y = 0; });
@@ -761,9 +1220,11 @@ function loadTask(def) {
   player.playing = false;
   lastStep = -1;
   task.update = def.props?.(poseAt, props) ?? null;
+  splatify(props);
 
   const points = [];
   for (let t = 0; t <= task.duration; t += 0.04) points.push(poseAt(t).tip);
+  task.focus = points.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(points.length);
   path.geometry.dispose();
   path.geometry = new THREE.BufferGeometry().setFromPoints(points);
   path.computeLineDistances();
@@ -771,9 +1232,16 @@ function loadTask(def) {
   zone.clear();
   zone.add(new THREE.Mesh(new THREE.RingGeometry(task.zone - 0.015, task.zone, 96), zoneMaterial),
     new THREE.Mesh(new THREE.CircleGeometry(task.zone, 96), zoneFill));
+  zone.children.forEach((o) => o.layers.enable(LIVE_LAYER));
 
   scrub.max = task.duration;
-  frameView(def.view ?? HOME_VIEW);
+  applyState(sample(task, 0));
+  if (cameraMode === 'orbit') {
+    frameView(def.view ?? HOME_VIEW);
+  } else {
+    orbitReturn = def.view ?? HOME_VIEW;
+    aimGaze(600);
+  }
   setMode('preview');
   // Start once the tool swap and camera move have settled
   animate('start', 900, () => {}, undefined, () => {
@@ -797,9 +1265,16 @@ const playButton = document.getElementById('play');
 const scrub = document.getElementById('scrub');
 const stepLabel = document.getElementById('step');
 const runButton = document.getElementById('run');
-const teachButton = document.getElementById('teach');
 const saveButton = document.getElementById('saveStep');
 const stageHint = document.getElementById('stageHint');
+const screenEl = document.getElementById('screen');
+const activityEl = document.getElementById('activity');
+const estopButton = document.getElementById('estop');
+const chipsEl = document.getElementById('chips');
+const logEl = document.getElementById('log');
+const viewButtons = [...document.querySelectorAll('[data-view]')];
+const toolButtons = new Map();
+const toolName = (id) => ARMS.find((a) => a.id === id).name;
 const ICONS = {
   play: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>',
   pause: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>',
@@ -826,6 +1301,136 @@ function reply(fn) {
   setTimeout(() => { typing.remove(); fn(); }, 700);
 }
 
+function logEvent(text) {
+  const item = document.createElement('li');
+  item.textContent = `${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}  ${text}`;
+  logEl.prepend(item);
+  while (logEl.children.length > 20) logEl.lastChild.remove();
+}
+
+// ---------- screens ----------
+
+let screenName = 'home';
+let estop = false;
+let view = 'model';
+// A requested task that waits for its tool to be mounted
+let pending = null;
+
+function show() {
+  screenEl.dataset.show = estop ? 'halt' : screenName;
+}
+
+function updateHint() {
+  stageHint.textContent = view === 'live' ? 'Robot camera · 3D Gaussian splat · drag to look'
+    : player.mode === 'teach' ? 'Drag the arm · Drag elsewhere to rotate' : 'Drag to rotate';
+}
+
+// The model and the robot's scan are separate layers; the scan shows the photo's own colours
+function showScan(on) {
+  camera.layers.set(on ? LIVE_LAYER : 0);
+  aoPass.enabled = !on;
+  renderer.toneMapping = on ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+}
+
+// To the robot view: fly into the head, then swap to the scan. Back: swap, then fly out.
+let viewChange = 0;
+function setView(next) {
+  const changed = next !== view;
+  view = next;
+  viewButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === next)));
+  updateHint();
+  if (!changed) {
+    if (cameraMode === 'orbit') frameView(player.task?.view ?? HOME_VIEW);
+    return;
+  }
+  const change = ++viewChange;
+  const current = (step) => () => { if (change === viewChange) step(); };
+  const swap = (on, then) => {
+    stage.classList.add('blink');
+    setTimeout(current(() => {
+      showScan(on);
+      stage.classList.remove('blink');
+      then();
+    }), DRIFT * 170);
+  };
+  const duration = DRIFT * 1100;
+  stage.classList.remove('blink');
+  controls.enabled = false;
+  if (next === 'live') {
+    if (cameraMode === 'orbit') orbitReturn = [camera.position.toArray(), controls.target.toArray()];
+    cameraMode = 'fly';
+    aimGaze();
+    fly(true, duration, current(() => swap(true, () => { cameraMode = 'head'; })));
+  } else {
+    cameraMode = 'fly';
+    swap(false, () => fly(false, duration, current(() => {
+      cameraMode = 'orbit';
+      controls.target.fromArray(orbitReturn[1]);
+      controls.enabled = !drag;
+    })));
+  }
+}
+viewButtons.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+
+function go(name) {
+  if (name === screenName) return;
+  if (screenName === 'train') endTeach();
+  screenName = name;
+  document.querySelectorAll('.tab').forEach((t) => {
+    if (t.dataset.go === name) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+  });
+  if (name === 'train') startTeach();
+  // Status shows the real robot, so a preview goes back to its start
+  if (name === 'monitor' && player.mode === 'preview') {
+    tweens.delete('start');
+    player.playing = false;
+    player.t = 0;
+  }
+  // The old screen fades out before the new one comes in; the stage only leaves with the start screen
+  screenEl.classList.add('leaving');
+  screenEl.classList.toggle('all', name === 'home');
+  setTimeout(() => {
+    screenEl.classList.remove('leaving', 'all');
+    show();
+  }, 180);
+  if (name !== 'home') setView(name === 'monitor' ? 'live' : 'model');
+}
+// Modes open once the model has loaded
+const goButtons = [...document.querySelectorAll('[data-go]')];
+goButtons.forEach((b) => {
+  b.disabled = true;
+  b.addEventListener('click', () => go(b.dataset.go));
+});
+
+// What the robot is doing right now, and how urgent it is
+function activity() {
+  if (!active) return ['Connecting…', 'idle'];
+  if (estop) return ['Emergency stop · holding position', 'alert'];
+  const { task, mode } = player;
+  if (tweens.has('swap')) return [`Changing tool · ${toolName(active.id)}`, 'busy'];
+  if (mode === 'run') {
+    return [`Working · ${task.title} · ${lastStep + 1}/${task.steps.length} ${task.steps[Math.max(lastStep, 0)].label}`, 'busy'];
+  }
+  if (mode === 'teach') return ['Teach mode · arm free to guide', 'busy'];
+  if (mode === 'stopped') return ['Stopped · holding position', 'alert'];
+  if (mode === 'done') return [`Finished ${task.title} · standing by`, 'ok'];
+  if (mode === 'preview') return [`Standing by · preview of ${task.title} on screen`, 'ok'];
+  return [`Standing by · ${toolName(active.id)} mounted`, 'ok'];
+}
+
+let lastActivity = '';
+function updateActivity() {
+  const [text, tone] = activity();
+  if (text !== lastActivity) {
+    lastActivity = text;
+    activityEl.textContent = text;
+    activityEl.dataset.tone = tone;
+    document.getElementById('nowText').textContent = text;
+  }
+  const progress = player.mode === 'run' || player.mode === 'stopped' ? player.t / player.task.duration : 0;
+  document.getElementById('nowBar').style.transform = `scaleX(${progress})`;
+}
+
 function setMode(mode) {
   player.mode = mode;
   const labels = { preview: 'PREVIEW', run: '● LIVE', teach: 'TEACH' };
@@ -836,13 +1441,92 @@ function setMode(mode) {
   scrub.disabled = playButton.disabled = mode === 'run';
   path.visible = mode === 'preview';
   zone.visible = !!player.task;
-  runButton.textContent = mode === 'run' ? 'Stop' : 'Run';
-  runButton.classList.toggle('stop', mode === 'run');
-  runButton.disabled = !player.task || mode === 'teach';
-  teachButton.disabled = mode === 'run';
-  document.getElementById('actions').hidden = mode === 'teach';
-  document.getElementById('teachBar').hidden = mode !== 'teach';
-  stageHint.textContent = mode === 'teach' ? 'Drag the arm · Drag elsewhere to rotate' : 'Drag to rotate';
+  runButton.textContent = mode === 'run' ? 'Running' : 'Run';
+  runButton.disabled = !player.task || mode === 'run';
+  // No tool change or training while a task runs
+  toolButtons.forEach((b) => { b.disabled = mode === 'run'; });
+  document.querySelectorAll('[data-go="train"]').forEach((b) => { b.disabled = mode === 'run'; });
+  document.getElementById('checkZone').textContent = mode === 'run' ? `Keep ${player.task.zone} m clear` : 'Clear';
+  updateHint();
+}
+
+// ---------- emergency stop ----------
+
+estopButton.addEventListener('click', () => {
+  if (estop) return;
+  estop = true;
+  estopButton.setAttribute('aria-pressed', 'true');
+  tweens.delete('start');
+  player.playing = false;
+  endDrag();
+  if (player.mode === 'run') {
+    setMode('stopped');
+    say('bot', 'Emergency stop. Genesis holds its position.');
+  }
+  logEvent('Emergency stop pressed');
+  show();
+});
+
+document.getElementById('release').addEventListener('click', () => {
+  estop = false;
+  estopButton.setAttribute('aria-pressed', 'false');
+  logEvent('Emergency stop released');
+  show();
+});
+
+// ---------- tools ----------
+
+function syncTools() {
+  toolButtons.forEach((b, id) => {
+    b.setAttribute('aria-pressed', String(id === active.id));
+    b.classList.toggle('wanted', pending?.arm === id);
+  });
+  document.getElementById('checkTool').textContent = toolName(active.id);
+  const chips = TASKS.filter((def) => def.arm === active.id).map((def) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = def.chip;
+    chip.addEventListener('click', () => ask(def.chip));
+    return chip;
+  });
+  if (!chips.length) {
+    const note = document.createElement('p');
+    note.className = 'chip-note';
+    note.textContent = 'No task for this tool yet. Teach one in Train.';
+    chips.push(note);
+  }
+  chipsEl.replaceChildren(...chips);
+}
+
+function mountTool(id) {
+  if (id !== active.id) {
+    setArm(id);
+    if (player.mode === 'teach') {
+      clearSteps();
+      idleState = homeState();
+    } else {
+      clearTask();
+      setMode('idle');
+    }
+    logEvent(`Tool mounted: ${toolName(id)}`);
+  }
+  const def = pending?.arm === id ? pending : null;
+  if (def) pending = null;
+  syncTools();
+  if (def) preview(def);
+}
+
+for (const arm of ARMS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tool';
+  b.title = arm.name;
+  b.setAttribute('aria-label', arm.name);
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${arm.icon}</svg>`;
+  b.addEventListener('click', () => mountTool(arm.id));
+  document.getElementById('tools').append(b);
+  toolButtons.set(arm.id, b);
 }
 
 let lastStep = -1;
@@ -869,34 +1553,36 @@ function finishPlayback() {
   if (player.mode !== 'run') return;
   setMode('done');
   say('bot', `✓ ${player.task.done}`);
+  logEvent(`Finished ${player.task.title}`);
+}
+
+function preview(def) {
+  loadTask(def);
+  say('bot', `Preview ready: ${def.title}. Watch it above, then tap Run.`,
+    `${def.time} · ${player.task.steps.length} steps · keep ${def.zone} m clear`);
 }
 
 function ask(text) {
   const question = text.trim();
   if (!question || player.mode === 'run') return;
   say('user', question);
-  if (player.mode === 'teach') endTeach();
   reply(() => {
-    if (/teach|learn|show you/i.test(question)) return startTeach();
+    if (estop || player.mode === 'run') return;
+    if (/teach|train|learn|show you/i.test(question)) return go('train');
     const def = TASKS.find((d) => d.words.test(question.toLowerCase()));
     if (!def) {
-      say('bot', 'I can’t plan that yet. Try a suggestion below, or tap Teach and show me how.');
+      say('bot', 'I can’t plan that yet. Try a suggestion below, or teach me in Train.');
       return;
     }
-    loadTask(def);
-    say('bot', `Preview ready: ${def.title}. Watch it above, then tap Run.`,
-      `${def.time} · ${player.task.steps.length} steps · keep ${def.zone} m clear`);
+    if (def.arm !== active.id) {
+      pending = def;
+      syncTools();
+      say('bot', `For ${def.title} I need the ${toolName(def.arm)} tool. Select it above and I’ll show the preview.`);
+      return;
+    }
+    preview(def);
   });
 }
-
-TASKS.forEach((def) => {
-  const chip = document.createElement('button');
-  chip.type = 'button';
-  chip.className = 'chip';
-  chip.textContent = def.chip;
-  chip.addEventListener('click', () => ask(def.chip));
-  document.getElementById('chips').append(chip);
-});
 
 document.getElementById('ask').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -921,62 +1607,63 @@ scrub.addEventListener('input', () => {
 });
 
 runButton.addEventListener('click', () => {
-  if (player.mode === 'run') {
-    player.playing = false;
-    setMode('stopped');
-    say('bot', 'Stopped. Genesis holds its position.');
-    return;
-  }
   player.t = 0;
   player.playing = true;
   tweens.delete('start');
   setMode('run');
   say('bot', `Starting ${player.task.title}.`, `keep ${player.task.zone} m clear`);
+  logEvent(`Started ${player.task.title}`);
 });
 
 // ---------- teach ----------
 
 let taught = [];
 let markers = [];
+const teachNote = document.querySelector('.teach-note');
+const TEACH_NOTE = teachNote.textContent;
+
+function clearSteps() {
+  markers.forEach((m) => { scene.remove(m); m.geometry.dispose(); });
+  markers = [];
+  taught = [];
+  saveButton.textContent = 'Save step';
+}
 
 function startTeach() {
+  pending = null;
   clearTask();
-  taught = [];
-  frameView(HOME_VIEW);
+  clearSteps();
+  teachNote.textContent = TEACH_NOTE;
   setMode('teach');
-  saveButton.textContent = 'Save step';
-  say('bot', 'Teach mode: drag the arm to a position and tap Save step. Repeat, then tap Finish.');
+  syncTools();
 }
 
 function endTeach() {
-  markers.forEach((m) => { scene.remove(m); m.geometry.dispose(); });
-  markers = [];
-  setMode('idle');
+  clearSteps();
+  if (player.mode === 'teach') setMode('idle');
 }
 
-teachButton.addEventListener('click', () => ask('Teach a new task'));
-
-document.getElementById('cancelTeach').addEventListener('click', () => {
-  endTeach();
-  say('bot', 'Teach mode closed.');
-});
+document.getElementById('clearSteps').addEventListener('click', clearSteps);
 
 saveButton.addEventListener('click', () => {
   taught.push({ ...idleState });
-  saveButton.textContent = `Save step (${taught.length})`;
+  saveButton.textContent = `Save (${taught.length})`;
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 16, 12), MAT.mark);
   dot.position.copy(tipWorld());
+  dot.layers.enable(LIVE_LAYER);
   scene.add(dot);
   markers.push(dot);
 });
 
 document.getElementById('finishTeach').addEventListener('click', () => {
   if (!taught.length) {
-    say('bot', 'Drag the arm and save at least one step first.');
+    teachNote.textContent = 'Drag the arm and save at least one step first.';
     return;
   }
+  const steps = taught.length;
   const times = taught.map((_, i) => 1.4 * (i + 1));
   const def = {
+    chip: 'Run my taught task', words: /taught|my task/, taught: true,
     title: 'your taught task', arm: active.id, time: `approx. ${taught.length * 15} s`, zone: 1.0,
     done: 'Done. Taught task completed.', view: HOME_VIEW,
     keys: [{ t: 0, home: true },
@@ -984,9 +1671,15 @@ document.getElementById('finishTeach').addEventListener('click', () => {
       { t: 1.4 * (taught.length + 1), home: true, label: 'Return to start' }],
     props: taughtProps(times),
   };
-  endTeach();
+  // One taught task per tool; it stays available as a suggestion
+  const old = TASKS.findIndex((d) => d.taught && d.arm === def.arm);
+  if (old >= 0) TASKS.splice(old, 1);
+  TASKS.push(def);
+  go('remote');
+  syncTools();
   loadTask(def);
-  say('bot', `Saved. Here is the preview of your ${taught.length}-step task. Tap Run when it looks right.`,
+  logEvent(`Taught a ${steps}-step task`);
+  say('bot', `Saved. Here is the preview of your ${steps}-step task. Tap Run when it looks right.`,
     `${def.time} · keep 1 m clear`);
 });
 
@@ -1004,7 +1697,7 @@ function castRay(event) {
 }
 
 function hitArm(event) {
-  if (player.mode !== 'teach' || !active) return null;
+  if (player.mode !== 'teach' || !active || estop) return null;
   castRay(event);
   return raycaster.intersectObject(active.fore, true)[0] ?? null;
 }
@@ -1040,54 +1733,69 @@ canvas.addEventListener('pointermove', (event) => {
 function endDrag() {
   if (!drag) return;
   drag = null;
-  controls.enabled = true;
+  controls.enabled = cameraMode === 'orbit';
   canvas.style.cursor = '';
 }
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
 
+// In the head camera, dragging turns the gaze within the neck's limits
+let looking = null;
+canvas.addEventListener('pointerdown', (event) => {
+  if (cameraMode !== 'head' || drag || event.button !== 0) return;
+  tweens.delete('gaze');
+  looking = { x: event.clientX, y: event.clientY, ...gaze };
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener('pointermove', (event) => {
+  if (!looking) return;
+  const perPixel = rad(camera.fov) / canvas.clientHeight;
+  gaze.yaw = clamp(looking.yaw + (event.clientX - looking.x) * perPixel, -GAZE.side, GAZE.side);
+  gaze.pitch = clamp(looking.pitch + (event.clientY - looking.y) * perPixel, GAZE.down, GAZE.up);
+});
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { looking = null; });
+
 // ---------- load and render ----------
 
 // Soft-touch satin finish: broad, low highlight and a velvety sheen at grazing angles
+const bodyMaterials = new Set();
 function paint(m) {
-  return new THREE.MeshPhysicalMaterial({
-    name: m.name, color: targetColor, roughness: 0.65, metalness: 0, specularIntensity: 0.6,
+  const material = new THREE.MeshPhysicalMaterial({
+    name: m.name, color: CONFIG.body ?? CONFIG.hex, roughness: 0.65, metalness: 0, specularIntensity: 0.6,
     sheen: 0.35, sheenRoughness: 0.9, sheenColor: 0xffffff, aoMap: m.aoMap,
   });
+  bodyMaterials.add(material);
+  return material;
 }
 
-// Colour and livery are set in the configurator only; the app follows it live (other frame or tab, same site)
-const bodyMaterials = new Set();
-const targetColor = new THREE.Color();
+// Livery logo decals; shown only for colours that carry a logo
 const logoMaterial = new THREE.MeshStandardMaterial({
-  transparent: true, opacity: 0, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, visible: false,
+  transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, visible: false,
 });
-let logoTarget = 0;
 let logoUrl = null;
-
-function applyColor(name) {
-  const color = COLORS.find((c) => c.name === name);
-  if (!color) return false;
-  targetColor.set(color.body ?? color.hex);
-  logoTarget = color.logo ? 1 : 0;
-  if (color.logo && color.logo !== logoUrl) {
-    logoUrl = color.logo;
-    new THREE.TextureLoader().load(color.logo, (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      logoMaterial.map = texture;
-      logoMaterial.needsUpdate = true;
-    }, undefined, () => console.warn(`Livery logo not found: ${color.logo}`));
-  }
-  return true;
+function applyLivery() {
+  bodyMaterials.forEach((m) => m.color.set(CONFIG.body ?? CONFIG.hex));
+  logoMaterial.visible = Boolean(CONFIG.logo) && logoUrl === CONFIG.logo && Boolean(logoMaterial.map);
+  if (!CONFIG.logo || CONFIG.logo === logoUrl) return;
+  const url = CONFIG.logo;
+  logoUrl = url;
+  new THREE.TextureLoader().load(url, (texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    logoMaterial.map = texture;
+    logoMaterial.needsUpdate = true;
+    logoMaterial.visible = CONFIG.logo === url;
+  }, undefined, () => console.warn(`Livery logo not found: ${url}`));
 }
 
-let storedColor = null;
-try { storedColor = localStorage.getItem('genesis-robot-color'); } catch {}
-// ?color= comes from the configurator's link; otherwise the last colour picked there
-applyColor(new URLSearchParams(location.search).get('color')) || applyColor(storedColor) || applyColor(COLORS[0].name);
+// Live colour changes from the configurator (other frame or tab, same site)
 if ('BroadcastChannel' in window) {
-  new BroadcastChannel('genesis-robot').addEventListener('message', (event) => applyColor(event.data?.color));
+  new BroadcastChannel('genesis-robot').addEventListener('message', (event) => {
+    const color = COLORS.find((c) => c.name === event.data?.color);
+    if (!color) return;
+    CONFIG = color;
+    applyLivery();
+  });
 }
 
 // Geometry is Draco-compressed; preload fetches the decoder alongside the model
@@ -1103,7 +1811,6 @@ new GLTFLoader().setDRACOLoader(draco).setRequestHeader({ 'Cache-Control': 'no-c
     if (!o.material.name.startsWith('Body_White')) return;
     if (!painted.has(o.material)) painted.set(o.material, paint(o.material));
     o.material = painted.get(o.material);
-    bodyMaterials.add(o.material);
   });
   for (const name of Object.keys(FOLD)) {
     const node = robot.getObjectByName(name);
@@ -1117,10 +1824,11 @@ new GLTFLoader().setDRACOLoader(draco).setRequestHeader({ 'Cache-Control': 'no-c
     decal.receiveShadow = true;
     robot.getObjectByName(name).add(decal);
   }
+  applyLivery();
   for (const id of ARM_IDS) {
     const fore = robot.getObjectByName(id);
     const tool = robot.getObjectByName(`${id}_Tool`);
-    fore.visible = id === 'Arm_Pick_Place';
+    fore.visible = id === START_ARM;
     variants.set(id, { id, fore, tool, foreHome: fore.rotation.x, toolHome: tool.rotation.x });
   }
   // The gripper's box becomes a separate prop that can be put down
@@ -1132,12 +1840,16 @@ new GLTFLoader().setDRACOLoader(draco).setRequestHeader({ 'Cache-Control': 'no-c
       o.visible = false;
     }
   });
-  active = variants.get('Arm_Pick_Place');
+  active = variants.get(START_ARM);
   rig.add(robot);
+  splatify(robot);
   clearTask();
   setMode('idle');
+  syncTools();
+  goButtons.forEach((b) => { b.disabled = false; });
+  setView(view);
   document.getElementById('status').hidden = true;
-  say('bot', 'Hi, I’m Genesis. Ask me for a task or teach me a new one. I always show you a 3D preview before I move.');
+  say('bot', 'Hi, I’m Genesis. Pick a tool and ask me for a task. I always show you a 3D preview before I move.');
 }, undefined, (error) => {
   console.error(error);
   document.getElementById('status').textContent = 'The 3D model could not be loaded. Check that robot.glb is next to this page.';
@@ -1163,10 +1875,15 @@ renderer.setAnimationLoop((now) => {
       applyState(idleState);
     }
   }
-  controls.update();
-  bodyMaterials.forEach((m) => m.color.lerp(targetColor, 0.15));
-  logoMaterial.opacity += (logoTarget - logoMaterial.opacity) * 0.15;
-  logoMaterial.visible = !!logoMaterial.map && logoMaterial.opacity > 0.01;
+  if (cameraMode === 'orbit') {
+    controls.update();
+  } else if (cameraMode === 'head') {
+    // Follows the head when the robot bends or turns
+    camera.position.copy(eyePosition());
+    camera.lookAt(gazePoint(camera.position));
+  }
+  updateActivity();
+  splatMaterial.uniforms.pixelsPerMetre.value = renderer.domElement.height / (2 * Math.tan(rad(camera.fov) / 2));
   composer.render();
 });
 </script>
